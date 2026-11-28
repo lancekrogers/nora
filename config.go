@@ -31,17 +31,39 @@ type settings struct {
 	wake time.Duration
 	// followUp is how long after a reply an answer needs no name.
 	followUp time.Duration
+	// frontend is the echo canceller: see pickFrontend.
+	frontend string
+}
+
+// pickFrontend chooses the echo canceller. WebRTC's is the better one, but
+// obey-voice only has it in a binary built with -tags apm against the
+// webrtc-audio-processing library. A plain `go build` gets obey-voice's own
+// (nlms), which needs nothing installed.
+func pickFrontend(base *config.Config) string {
+	probe := base.Clone()
+	probe.VoiceFrontend = config.VoiceFrontendWebRTC
+	frontend, err := voiceagent.NewVoiceFrontend(probe)
+	if err != nil {
+		return config.VoiceFrontendNLMS
+	}
+	if frontend != nil {
+		_ = frontend.Close()
+	}
+	return config.VoiceFrontendWebRTC
 }
 
 func defaultSettings() settings {
-	return settings{name: "Nora", aliases: []string{"Norah"}, wake: 8 * time.Second, followUp: 10 * time.Second}
+	return settings{name: "Nora", aliases: []string{"Norah"}, voice: "af_heart", wake: 8 * time.Second, followUp: 10 * time.Second,
+		frontend: config.VoiceFrontendNLMS}
 }
 
 // noraConfig turns the machine's obey-voice settings into Nora's. Everything
-// name summon and the wake word depend on is set here, whatever the file on
-// disk says, so Nora behaves the same on every machine. What is kept from
-// base is where things are: the models directory, the Ollama host, and the
-// model and microphone when the command line names none.
+// name summon, the wake word and the model's reach depend on is set here,
+// whatever the file on disk says. It starts from the machine's settings
+// because obey-voice offers no defaults-only config, and that is also where
+// the models directory, the Ollama host, and the default model and microphone
+// come from. Every other setting the machine's obey-voice config changed
+// (voice detection thresholds, context size and so on) is inherited.
 func noraConfig(base *config.Config, s settings) (*config.Config, error) {
 	cfg := base.Clone()
 
@@ -53,8 +75,8 @@ func noraConfig(base *config.Config, s settings) (*config.Config, error) {
 	cfg.AcousticNameEnabled = true
 
 	// Name summon needs echo cancellation, or Nora hears its own voice say
-	// its name. Barge-in is what makes "Nora, stop" work over a reply.
-	cfg.VoiceFrontend = config.VoiceFrontendWebRTC
+	// its name. Barge-in lets speech over a reply interrupt it.
+	cfg.VoiceFrontend = s.frontend
 	cfg.BargeInEnabled = true
 
 	// Recognition, the model and speech are separate and local.
@@ -75,9 +97,8 @@ func noraConfig(base *config.Config, s settings) (*config.Config, error) {
 	if s.model != "" {
 		cfg.OllamaModel = s.model
 	}
-	if s.voice != "" {
-		cfg.TTSVoice = s.voice
-	}
+	// The machine's tts_voice may belong to another speech provider.
+	cfg.TTSVoice = s.voice
 	if s.device != "" {
 		cfg.InputDevice = s.device
 	}

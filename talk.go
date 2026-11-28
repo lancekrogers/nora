@@ -16,13 +16,13 @@ import (
 
 // talk is Nora itself: it opens the microphone, answers what is said to it
 // by name, and prints what it heard and decided so the gate can be watched.
-func talk(ctx context.Context, out io.Writer, cfg *config.Config, s settings, bell bool) error {
+func talk(ctx context.Context, out io.Writer, cfg *config.Config, s settings, bell, unchecked bool) error {
 	missing, err := missingAssets(cfg)
 	if err != nil {
 		return err
 	}
-	if len(missing) > 0 {
-		return fmt.Errorf("missing models: %s. Run `nora setup`", strings.Join(missing, ", "))
+	if len(missing) > 0 && !unchecked {
+		return fmt.Errorf("missing or unverified models: %s. Run `nora setup`, or pass -unchecked if you installed them yourself", strings.Join(missing, ", "))
 	}
 	promptsDir, err := writePrompts()
 	if err != nil {
@@ -35,8 +35,8 @@ func talk(ctx context.Context, out io.Writer, cfg *config.Config, s settings, be
 	stopPrinting := printEvents(opts.Events, out, bell)
 	defer stopPrinting()
 
-	fmt.Fprintf(out, "Starting %s: model %s, voice %s, wake window %s, follow-up %s.\n",
-		cfg.AgentName, cfg.OllamaModel, cfg.TTSVoice, onOff(s.wake), onOff(s.followUp))
+	fmt.Fprintf(out, "Starting %s: model %s, voice %s, echo cancellation %s, wake window %s, follow-up %s.\n",
+		cfg.AgentName, cfg.OllamaModel, cfg.TTSVoice, cfg.VoiceFrontend, onOff(s.wake), onOff(s.followUp))
 	agent, cleanup, err := voiceagent.New(ctx, opts)
 	if err != nil {
 		return err

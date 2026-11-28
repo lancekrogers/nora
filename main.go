@@ -38,11 +38,12 @@ func run(ctx context.Context, args []string) error {
 	flags.StringVar(&s.name, "name", s.name, "the name it answers to")
 	flags.StringVar(&aliases, "aliases", aliases, "comma-separated other spellings of the name the recogniser produces")
 	flags.StringVar(&s.model, "model", "", "Ollama model for replies (default: obey-voice's ollama_model)")
-	flags.StringVar(&s.voice, "voice", "", "Kokoro voice (default: obey-voice's tts_voice)")
+	flags.StringVar(&s.voice, "voice", s.voice, "Kokoro voice")
 	flags.StringVar(&s.device, "device", "", "microphone name (default: the system's)")
 	flags.DurationVar(&s.wake, "wake", s.wake, "how long the name alone keeps it listening; 0 means the request must come with the name")
 	flags.DurationVar(&s.followUp, "follow-up", s.followUp, "how long after a reply an answer needs no name; 0 turns it off")
 	bell := flags.Bool("bell", false, "ring the terminal bell when the name is heard")
+	unchecked := flags.Bool("unchecked", false, "start even when a model was not installed and verified by setup")
 	duration := flags.Duration("for", 0, "with listen: stop after this long (default: until Ctrl-C)")
 	if err := flags.Parse(args); err != nil {
 		return err
@@ -58,6 +59,7 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return fmt.Errorf("read obey-voice settings: %w", err)
 	}
+	s.frontend = pickFrontend(base)
 	switch command {
 	case "listen":
 		if *duration > 0 {
@@ -67,6 +69,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		return listen(ctx, os.Stdout, listenOptions{
 			modelDir: keywordModelDir(base), names: append([]string{s.name}, s.aliases...), device: s.device, bell: *bell,
+			frontend: listenFrontend(base, s.frontend),
 		})
 	case "setup":
 		if s.model == "" && strings.TrimSpace(base.OllamaModel) == "" {
@@ -82,7 +85,7 @@ func run(ctx context.Context, args []string) error {
 		if err != nil {
 			return err
 		}
-		return talk(ctx, os.Stdout, cfg, s, *bell)
+		return talk(ctx, os.Stdout, cfg, s, *bell, *unchecked)
 	default:
 		return fmt.Errorf("unknown command %q: use nora, nora listen or nora setup", command)
 	}

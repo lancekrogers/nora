@@ -30,15 +30,22 @@ func missingAssets(cfg *config.Config) ([]string, error) {
 func setup(ctx context.Context, out io.Writer, cfg *config.Config) error {
 	fmt.Fprintf(out, "Models go in %s (shared with obey-voice).\n", config.ModelsDirFrom(cfg))
 	last := ""
-	err := config.EnsureRuntimeAssets(ctx, cfg, speechAssets, func(name string, pct float64) {
-		line := fmt.Sprintf("  %s %3.0f%%", name, pct)
+	progress := func(name string, pct float64) {
+		// Every ten percent: a line per percent buries the one that matters.
+		line := fmt.Sprintf("  %s %3.0f%%", name, pct-float64(int(pct)%10))
 		if line != last {
 			fmt.Fprintln(out, line)
 			last = line
 		}
-	})
-	if err != nil {
+	}
+	// Hearing first, then the voice, so that a voice download that fails
+	// still leaves `nora listen` usable.
+	if err := config.EnsureRuntimeAssets(ctx, cfg, config.AssetRequest{NeedVAD: true, NeedSTT: true}, progress); err != nil {
 		return err
+	}
+	fmt.Fprintln(out, "Hearing is installed: `nora listen` will work.")
+	if err := config.EnsureRuntimeAssets(ctx, cfg, speechAssets, progress); err != nil {
+		return fmt.Errorf("the voice is not installed, so `nora` cannot talk yet: %w", err)
 	}
 	missing, err := missingAssets(cfg)
 	if err != nil {

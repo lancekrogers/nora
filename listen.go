@@ -7,7 +7,9 @@ import (
 	"math"
 	"time"
 
+	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent"
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/audio"
+	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/kws"
 )
 
@@ -16,6 +18,16 @@ type listenOptions struct {
 	names    []string
 	device   string
 	bell     bool
+	// frontend is the microphone processing talk mode uses, so both modes
+	// give the keyword model the same kind of audio.
+	frontend *config.Config
+}
+
+// listenFrontend is the part of Nora's settings that shapes microphone audio.
+func listenFrontend(base *config.Config, frontend string) *config.Config {
+	cfg := base.Clone()
+	cfg.VoiceFrontend = frontend
+	return cfg
 }
 
 // nameWriter is the part of kws.Listener that listen uses.
@@ -56,6 +68,16 @@ func listen(ctx context.Context, out io.Writer, opts listenOptions) error {
 	defer listener.Close()
 
 	capture := audio.NewCaptureWithDevice(opts.device)
+	if opts.frontend != nil {
+		frontend, err := voiceagent.NewVoiceFrontend(opts.frontend)
+		if err != nil {
+			return fmt.Errorf("microphone processing: %w", err)
+		}
+		if frontend != nil {
+			defer frontend.Close()
+			capture.SetFrontend(frontend)
+		}
+	}
 	if err := capture.Start(ctx); err != nil {
 		return fmt.Errorf("open the microphone: %w", err)
 	}
@@ -63,7 +85,11 @@ func listen(ctx context.Context, out io.Writer, opts listenOptions) error {
 	id, frames := capture.SubscribeFrames(512)
 	defer capture.Unsubscribe(id)
 
-	fmt.Fprintf(out, "Listening for %q. Ctrl-C to stop.\n", listener.Names())
+	processing := "none"
+	if opts.frontend != nil {
+		processing = opts.frontend.VoiceFrontend
+	}
+	fmt.Fprintf(out, "Listening for %q (microphone processing: %s). Ctrl-C to stop.\n", listener.Names(), processing)
 	report := listenFrames(ctx, out, frames, listener, opts.bell, time.Now)
 	fmt.Fprintf(out, "\nHeard the name %d times in %s of audio.\n", report.Hits, report.Audio.Round(time.Second))
 	if report.Dropped > 0 {
@@ -94,8 +120,9 @@ func listenFrames(ctx context.Context, out io.Writer, frames <-chan audio.Frame,
 				report.Audio = time.Duration(samples) * time.Second / audio.SampleRate
 				return report
 			}
-			if frame.CaptureGap.SubscriptionDroppedSamples > 0 {
-				report.Dropped += frame.CaptureGap.SubscriptionDroppedSamples
+			report.Dropped += frame.CaptureGap.SubscriptionDroppedSamples
+			if lostAudio(frame) {
+				// The audio either side of a hole is not one sound.
 				listener.Reset()
 			}
 			for _, x := range frame.Samples {
@@ -105,6 +132,9 @@ func listenFrames(ctx context.Context, out io.Writer, frames <-chan audio.Frame,
 				if x > peak {
 					peak = x
 				}
+			}
+			if peak > 0 {
+				report.Silent = false
 			}
 			samples += int64(len(frame.Samples))
 			sinceLevel += int64(len(frame.Samples))
@@ -123,14 +153,27 @@ func listenFrames(ctx context.Context, out io.Writer, frames <-chan audio.Frame,
 				fmt.Fprintf(out, "%s  heard %q  (%d so far, %s in)%s\n", clock(now()), hit.Name, report.Hits, hit.By.Round(100*time.Millisecond), mark)
 			}
 			if sinceLevel >= int64(levelEvery.Seconds()*audio.SampleRate) {
-				if peak > 0 {
-					report.Silent = false
-				}
 				fmt.Fprintf(out, "%s  input level %s\n", clock(now()), level(peak))
 				peak, sinceLevel = 0, 0
 			}
 		}
 	}
+}
+
+// lostAudio reports whether frame does not follow on from the one before:
+// callbacks dropped because the machine was busy, or a microphone that was
+// reopened or changed.
+func lostAudio(frame audio.Frame) bool {
+	gap := frame.CaptureGap
+	if gap.SubscriptionDroppedSamples > 0 || gap.SubscriptionDeviceDiscontinuity || gap.DeviceDiscontinuity {
+		return true
+	}
+	for _, span := range frame.CaptureSpans {
+		if span.DeviceDiscontinuity {
+			return true
+		}
+	}
+	return false
 }
 
 // level names the loudest sample of the last few seconds in decibels below

@@ -28,7 +28,7 @@ import (
 func hostile() *config.Config {
 	return &config.Config{
 		AgentName: "Samantha", ActivePersona: "samantha", Persona: "samantha",
-		VoiceFrontend: config.VoiceFrontendOff, TTSProvider: "openai-speech", TTSFallbackProvider: "disabled",
+		VoiceFrontend: config.VoiceFrontendOff, TTSProvider: "openai-speech", TTSVoice: "someone-elses-voice", TTSFallbackProvider: "disabled",
 		STTProvider: "whisper", VoiceToolsEnabled: true, VoiceWorkEnabled: true, GroupParticipationEnabled: true,
 		OllamaHost: "http://example.invalid:11434", OllamaModel: "house-model", ModelsDir: "/models", InputDevice: "Desk Mic",
 	}
@@ -74,6 +74,9 @@ func TestNoraConfigTakesTheCommandLine(t *testing.T) {
 	cfg, err := noraConfig(hostile(), s)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if def, _ := noraConfig(hostile(), defaultSettings()); def.TTSVoice != "af_heart" {
+		t.Errorf("default voice %q: the machine's voice may belong to another provider", def.TTSVoice)
 	}
 	if cfg.AgentName != "Juno" || len(cfg.NameSummonAliases) != 0 || cfg.OllamaModel != "small" || cfg.TTSVoice != "bm_george" || cfg.InputDevice != "Headset" {
 		t.Errorf("%q %q %q %q %q", cfg.AgentName, cfg.NameSummonAliases, cfg.OllamaModel, cfg.TTSVoice, cfg.InputDevice)
@@ -227,13 +230,16 @@ func TestListenCountsHitsAndReportsTheMicrophone(t *testing.T) {
 	lost := second(0)
 	lost.CaptureGap.SubscriptionDroppedSamples = 8000
 	frames <- lost
+	reopened := second(0)
+	reopened.CaptureSpans = []audio.CaptureSpan{{SampleCount: audio.SampleRate, DeviceDiscontinuity: true}}
+	frames <- reopened
 	close(frames)
 
 	var out bytes.Buffer
 	names := &scriptedNames{}
 	at := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
 	report := listenFrames(context.Background(), &out, frames, names, true, func() time.Time { return at })
-	if report.Hits != 2 || report.Audio != 7*time.Second || report.Dropped != 8000 || report.Silent || names.resets != 1 {
+	if report.Hits != 2 || report.Audio != 8*time.Second || report.Dropped != 8000 || report.Silent || names.resets != 2 {
 		t.Errorf("report %+v, resets %d", report, names.resets)
 	}
 	printed := out.String()
@@ -251,6 +257,13 @@ func TestListenCountsHitsAndReportsTheMicrophone(t *testing.T) {
 	report = listenFrames(context.Background(), &out, quiet, names, false, time.Now)
 	if !report.Silent || report.Hits != 0 || !strings.Contains(out.String(), "input level silent") {
 		t.Errorf("report %+v, output %q", report, out.String())
+	}
+	// A run too short to print a level must still not call a live microphone silent.
+	short := make(chan audio.Frame, 1)
+	short <- second(0.5)
+	close(short)
+	if report = listenFrames(context.Background(), io.Discard, short, names, false, time.Now); report.Silent {
+		t.Error("a two-second run with sound in it was reported silent")
 	}
 }
 
