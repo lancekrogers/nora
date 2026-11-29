@@ -36,10 +36,11 @@ func talk(ctx context.Context, out io.Writer, cfg *config.Config, s settings, be
 	defer stopPrinting()
 
 	fmt.Fprintf(out, "Starting %s: model %s, voice %s, echo cancellation %s, wake window %s, follow-up %s.\n",
-		cfg.AgentName, cfg.OllamaModel, cfg.TTSVoice, cfg.VoiceFrontend, onOff(s.wake), onOff(s.followUp))
+		cfg.AgentName, cfg.OllamaModel, cfg.OpenAISpeechVoice, cfg.VoiceFrontend, onOff(s.wake), onOff(s.followUp))
 	agent, cleanup, err := voiceagent.New(ctx, opts)
 	if err != nil {
-		return err
+		// obey-voice names its own command in some of these errors.
+		return fmt.Errorf("%w (for a missing model or voice, `nora setup` is the equivalent of `obey-voice models ensure`)", err)
 	}
 	defer cleanup()
 

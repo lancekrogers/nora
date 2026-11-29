@@ -24,8 +24,11 @@ type settings struct {
 	name    string
 	aliases []string
 	model   string
-	voice   string
-	device  string
+	// voice is a Phonon voice name. fullCatalog selects the 102-voice
+	// multilingual pack it may come from; the English pack has 37.
+	voice       string
+	fullCatalog bool
+	device      string
 	// wake is how long the gate stays open after the name is heard live.
 	// Zero turns the wake window off: the name then only gives the cue.
 	wake time.Duration
@@ -53,19 +56,21 @@ func pickFrontend(base *config.Config) string {
 }
 
 func defaultSettings() settings {
-	return settings{name: "Nora", aliases: []string{"Norah"}, voice: "af_heart", wake: 8 * time.Second, followUp: 10 * time.Second,
+	return settings{name: "Nora", aliases: []string{"Norah"}, voice: "Annika", fullCatalog: true, wake: 8 * time.Second, followUp: 10 * time.Second,
 		frontend: config.VoiceFrontendNLMS}
 }
 
-// noraConfig turns the machine's obey-voice settings into Nora's. Everything
-// name summon, the wake word and the model's reach depend on is set here,
-// whatever the file on disk says. It starts from the machine's settings
-// because obey-voice offers no defaults-only config, and that is also where
-// the models directory, the Ollama host, and the default model and microphone
-// come from. Every other setting the machine's obey-voice config changed
-// (voice detection thresholds, context size and so on) is inherited.
-func noraConfig(base *config.Config, s settings) (*config.Config, error) {
-	cfg := base.Clone()
+// noraConfig builds Nora's settings. It starts from obey-voice's built-in
+// defaults, so nothing in the machine's obey-voice config changes how Nora
+// behaves. From the machine it takes only where things are: the models
+// directory, the Ollama host, and the model and microphone when the command
+// line names none.
+func noraConfig(machine *config.Config, s settings) (*config.Config, error) {
+	cfg := config.Defaults()
+	cfg.ModelsDir = machine.ModelsDir
+	cfg.OllamaHost = machine.OllamaHost
+	cfg.OllamaModel = machine.OllamaModel
+	cfg.InputDevice = machine.InputDevice
 
 	cfg.AgentName = s.name
 	cfg.Persona = "nora"
@@ -83,8 +88,13 @@ func noraConfig(base *config.Config, s settings) (*config.Config, error) {
 	cfg.STTProvider = config.STTProviderParakeet
 	cfg.STTMode = ""
 	cfg.BrainProvider = "ollama"
-	cfg.TTSProvider = "kokoro"
-	cfg.TTSFallbackProvider = "kokoro"
+	// Speech is Phonon, through obey-voice's openai-speech provider: served
+	// by Ollama on macOS and by obey-voice's own Phonon runtime on Linux.
+	// There is no second voice to fall back to, so a reply waits for Phonon.
+	cfg.TTSProvider = config.OpenAISpeechProviderName
+	cfg.TTSFallbackProvider = "disabled"
+	cfg.OpenAISpeechVoice = s.voice
+	cfg.OpenAISpeechMultilingual = s.fullCatalog
 
 	// Nora only talks. With a wake window the room can reach the model, so
 	// the model must not be able to reach the machine.
@@ -102,8 +112,6 @@ func noraConfig(base *config.Config, s settings) (*config.Config, error) {
 	if s.model != "" {
 		cfg.OllamaModel = s.model
 	}
-	// The machine's tts_voice may belong to another speech provider.
-	cfg.TTSVoice = s.voice
 	if s.device != "" {
 		cfg.InputDevice = s.device
 	}

@@ -52,8 +52,11 @@ func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
 	if err := config.ValidateAcousticName(cfg); err != nil {
 		t.Errorf("the keyword model would not be installed: %v", err)
 	}
-	if cfg.TTSProvider != "kokoro" || cfg.BrainProvider != "ollama" {
-		t.Errorf("tts=%q brain=%q", cfg.TTSProvider, cfg.BrainProvider)
+	if !config.OpenAISpeechSelected(cfg) || cfg.TTSFallbackProvider != "disabled" || cfg.BrainProvider != "ollama" {
+		t.Errorf("tts=%q fallback=%q brain=%q", cfg.TTSProvider, cfg.TTSFallbackProvider, cfg.BrainProvider)
+	}
+	if cfg.OpenAISpeechVoice != "Annika" || !cfg.OpenAISpeechMultilingual || config.OpenAISpeechModel(cfg) == config.DefaultOpenAISpeechModel {
+		t.Errorf("voice=%q full catalog=%v model=%q: Annika is only in the multilingual pack", cfg.OpenAISpeechVoice, cfg.OpenAISpeechMultilingual, config.OpenAISpeechModel(cfg))
 	}
 	// The wake window lets the room reach the model. It must not reach tools.
 	if cfg.VoiceToolsEnabled || cfg.VoiceWorkEnabled || cfg.GroupParticipationEnabled || brain.ToolSurfaceContext(cfg) != "" {
@@ -73,16 +76,13 @@ func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
 
 func TestNoraConfigTakesTheCommandLine(t *testing.T) {
 	s := defaultSettings()
-	s.name, s.aliases, s.model, s.voice, s.device = "Juno", nil, "small", "bm_george", "Headset"
+	s.name, s.aliases, s.model, s.voice, s.fullCatalog, s.device = "Juno", nil, "small", "Harper", false, "Headset"
 	cfg, err := noraConfig(hostile(), s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if def, _ := noraConfig(hostile(), defaultSettings()); def.TTSVoice != "af_heart" {
-		t.Errorf("default voice %q: the machine's voice may belong to another provider", def.TTSVoice)
-	}
-	if cfg.AgentName != "Juno" || len(cfg.NameSummonAliases) != 0 || cfg.OllamaModel != "small" || cfg.TTSVoice != "bm_george" || cfg.InputDevice != "Headset" {
-		t.Errorf("%q %q %q %q %q", cfg.AgentName, cfg.NameSummonAliases, cfg.OllamaModel, cfg.TTSVoice, cfg.InputDevice)
+	if cfg.AgentName != "Juno" || len(cfg.NameSummonAliases) != 0 || cfg.OllamaModel != "small" || cfg.OpenAISpeechVoice != "Harper" || cfg.OpenAISpeechMultilingual || cfg.InputDevice != "Headset" {
+		t.Errorf("%q %q %q %q %q", cfg.AgentName, cfg.NameSummonAliases, cfg.OllamaModel, cfg.OpenAISpeechVoice, cfg.InputDevice)
 	}
 	base := hostile()
 	base.OllamaModel = ""

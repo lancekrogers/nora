@@ -2,7 +2,7 @@ module github.com/lancekrogers/nora
 
 go 1.26.1
 
-require github.com/Obedience-Corp/obey-voice v0.4.1-0.20261128052842-0a6cb9049fb2
+require github.com/Obedience-Corp/obey-voice v0.4.1-0.20261129015355-52b77f0edd9f
 
 require (
 	github.com/Obedience-Corp/cursor-agent-go v0.0.0-20260903232116-1c77e507477f // indirect

@@ -8,8 +8,8 @@ import (
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
 )
 
-// speechAssets is what Nora needs on disk besides the Ollama model: voice
-// detection, the recogniser, the keyword model and the voice.
+// speechAssets is what Nora needs besides the Ollama reply model: voice
+// detection, the recogniser, the keyword model and the Phonon voice.
 var speechAssets = config.AssetRequest{NeedVAD: true, NeedSTT: true, NeedTTS: true}
 
 // missingAssets names what is not installed in the models directory.

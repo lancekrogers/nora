@@ -4,8 +4,8 @@ github.com/Obedience-Corp/muse-spark-go v0.2.0 h1:2lSHx6CCH/sqIEoAgL4T68X8ieUGPs
 github.com/Obedience-Corp/muse-spark-go v0.2.0/go.mod h1:bUsJ1DLxOlfcMKHAD7U9Sg/nzPOnLtf5Vf3gVBxfPg8=
 github.com/Obedience-Corp/obey-go-sdk v0.2.0 h1:MLO3xjp0ITxJyzizih1DP8FESsVtD+VZvCgg09Njo+8=
 github.com/Obedience-Corp/obey-go-sdk v0.2.0/go.mod h1:RkYeYAhP+n9WjvejlSWV+6vor8Pj3O5iekxSh7G95tc=
-github.com/Obedience-Corp/obey-voice v0.4.1-0.20261128052842-0a6cb9049fb2 h1:Sed/3+hJIcQ4xphAYAVyDJdrCAiJGJiHRUyII1jsgAc=
-github.com/Obedience-Corp/obey-voice v0.4.1-0.20261128052842-0a6cb9049fb2/go.mod h1:iMSV8Tqb4nwXTaFULqUiCIDhYvuA+rVKUjWmqJNsNKs=
+github.com/Obedience-Corp/obey-voice v0.4.1-0.20261129015355-52b77f0edd9f h1:kIPzeA252c0n58dKSymmcM8Br3tr42ylEy2MW90xWEo=
+github.com/Obedience-Corp/obey-voice v0.4.1-0.20261129015355-52b77f0edd9f/go.mod h1:iMSV8Tqb4nwXTaFULqUiCIDhYvuA+rVKUjWmqJNsNKs=
 github.com/bahlo/generic-list-go v0.2.0 h1:5sz/EEAK+ls5wF+NeqDpk5+iNdMDXrh3z3nPnH1Wvgk=
 github.com/bahlo/generic-list-go v0.2.0/go.mod h1:2KvAjgMlE5NNynlg/5iLrrCCZ2+5xWbdbCW3pNTGyYg=
 github.com/buger/jsonparser v1.2.0 h1:4EFcvK1kD4jyj6YqNK6skK6w+y7FHHBR+XBCtxwu/6g=
