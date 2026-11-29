@@ -2,7 +2,10 @@ module github.com/lancekrogers/nora
 
 go 1.26.1
 
-require github.com/Obedience-Corp/obey-voice v0.4.1-0.20261129064911-e16e4520bfb2
+require (
+	github.com/Obedience-Corp/build-util v0.1.0
+	github.com/Obedience-Corp/obey-voice v0.4.1-0.20261129064911-e16e4520bfb2
+)
 
 require (
 	charm.land/lipgloss/v2 v2.0.5 // indirect
@@ -80,6 +83,7 @@ require (
 	golang.org/x/net v0.57.0 // indirect
 	golang.org/x/sync v0.22.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
+	golang.org/x/term v0.45.0 // indirect
 	golang.org/x/text v0.40.0 // indirect
 	golang.org/x/tools v0.48.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect

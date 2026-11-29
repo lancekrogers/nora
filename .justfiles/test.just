@@ -1,24 +1,28 @@
 # Tests. None of them needs a microphone, models or Ollama.
+BUILDTOOL := "go run ./internal/buildutil"
 
 [private]
 default: unit
 
-# Unit tests
+# Fast tests, with a summary. Skips the one that builds nora and talks to it
 [no-cd]
-unit *ARGS:
+unit:
+    @{{BUILDTOOL}} test
+
+# Every test, including the fresh-install conversation
+[no-cd]
+full *ARGS:
     go test ./... -count=1 {{ARGS}}
 
-# Unit tests with the race detector
+# Every test with the race detector
 [no-cd]
 race:
     go test ./... -count=1 -race
 
-# Coverage summary, with the profile left in bin/cover.out
+# Coverage summary, with reports left in coverage/
 [no-cd]
 cover:
-    @mkdir -p bin
-    go test ./... -count=1 -coverprofile=bin/cover.out
-    go tool cover -func=bin/cover.out | tail -1
+    @{{BUILDTOOL}} coverage
 
 # One test by name, verbosely
 [no-cd]

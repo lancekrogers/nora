@@ -22,8 +22,8 @@ lint:
         exit 1
     fi
 
-# Everything a change should pass before it is pushed
+# The full pre-push check: lint, tidy check, every test with the race detector, build
 check: lint
     go mod tidy -diff
     go test ./... -count=1 -race
-    go build -o bin/nora .
+    @go run ./internal/buildutil build

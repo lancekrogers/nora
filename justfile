@@ -3,6 +3,7 @@
 
 set dotenv-load := true
 
+BUILDTOOL := "go run ./internal/buildutil"
 binary := "bin/nora"
 
 # Modules
@@ -25,9 +26,19 @@ default:
     echo ""
     just --list --unsorted
 
-# Compile bin/nora with obey-voice's built-in echo canceller
+# Vet and compile bin/nora, with a summary (Obedience Corp build-util, as obey-voice uses)
 build:
-    go build -o {{binary}} .
+    @{{BUILDTOOL}} build
+
+# Compile bin/nora without vetting
+build-only:
+    @{{BUILDTOOL}} build-only
+
+# Lint, fast tests and build, each with its summary
+all:
+    @{{BUILDTOOL}} lint
+    @{{BUILDTOOL}} test
+    @{{BUILDTOOL}} build
 
 # Compile bin/nora with WebRTC echo cancellation (needs webrtc-audio-processing; see obey-voice scripts/build-webrtc-apm.sh)
 build-apm:
@@ -37,6 +48,6 @@ build-apm:
 install:
     go install .
 
-# Remove build output
+# Remove build output and coverage reports
 clean:
-    rm -rf bin
+    @{{BUILDTOOL}} clean

@@ -1,3 +1,4 @@
 nora
 bin/
+coverage/
 .env

@@ -21,7 +21,7 @@ default:
 [private]
 [no-cd]
 build:
-    @go build -o {{binary}} .
+    @go run ./internal/buildutil build-only > /dev/null || go run ./internal/buildutil build-only
 
 # Talk to Nora: opens the chat
 [no-cd]
