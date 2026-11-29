@@ -90,7 +90,7 @@ The built-in one also suppresses noise hard: on the development machine a quiet 
 | Anything not addressed to Nora | Noted in the chat and ignored. |
 | Something while Nora is speaking | Meant to interrupt it (barge-in is on). Not tried yet. |
 
-In the chat, `/help` lists the commands: `/clear`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
+In the chat, `/help` lists the commands: `/clear`, `/compact`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 

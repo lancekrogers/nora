@@ -42,7 +42,7 @@ func nora() voiceapp.Product {
 
 		// Just the chat: no launcher, and a handful of commands.
 		ChatOnly:     true,
-		ChatCommands: []string{"/clear", "/mute", "/unmute", "/copy", "/image"},
+		ChatCommands: []string{"/clear", "/compact", "/mute", "/unmute", "/copy", "/image"},
 
 		// Chosen for the user. Each can still be changed with `nora config`.
 		Defaults: map[string]any{
