@@ -174,8 +174,19 @@ Design notes are in the campaign under `workflow/design/nora-voice-agent` (WI-e9
 
 ## Development
 
+With [just](https://just.systems) installed, `just` lists everything:
+
 ```sh
-go test ./...
+just build                       # bin/nora
+just voice setup                 # download the speech models and the voice
+just voice say "Hello there"     # hear the voice: no microphone, no model
+just voice listen                # the wake word alone
+just voice talk <ollama model>   # talk to Nora
+just test                        # unit tests; also `just test race`, `just test cover`
+just deps obey-voice             # move to obey-voice's current main, then test
+just check                       # format, vet, lint, tidy check, race tests, build
 ```
+
+Flags a machine always needs go in `.env` as `NORA_FLAGS` (see `.env.example`), and every `just voice` command picks them up. Without just, `go build -o nora .` and `go test ./...` do the same work.
 
 The tests need no microphone, models or Ollama. One of them starts the real obey-voice agent against a stand-in Ollama server and checks what the model is sent: Nora's own prompt and no tools.
