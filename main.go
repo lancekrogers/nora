@@ -3,6 +3,7 @@
 //	nora           talk to it: "Nora, ..."
 //	nora listen    the wake word alone: print each time the name is heard
 //	nora setup     download the models it needs
+//	nora say TEXT  speak a line in its voice, with no microphone or model
 package main
 
 import (
@@ -43,6 +44,7 @@ func run(ctx context.Context, args []string) error {
 	flags.StringVar(&s.device, "device", "", "microphone name (default: the system's)")
 	flags.DurationVar(&s.wake, "wake", s.wake, "how long the name alone keeps it listening; 0 means the request must come with the name")
 	flags.DurationVar(&s.followUp, "follow-up", s.followUp, "how long after a reply an answer needs no name; 0 turns it off")
+	flags.StringVar(&s.speechDevice, "speech-device", "", "Linux only: run the Phonon voice on cpu, vulkan or cuda (default: obey-voice chooses; cuda needs the CUDA toolkit)")
 	bell := flags.Bool("bell", false, "ring the terminal bell when the name is heard")
 	unchecked := flags.Bool("unchecked", false, "start even when a model was not installed and verified by setup")
 	duration := flags.Duration("for", 0, "with listen: stop after this long (default: until Ctrl-C)")
@@ -81,6 +83,19 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		return setup(ctx, os.Stdout, cfg)
+	case "say":
+		text := strings.TrimSpace(strings.Join(flags.Args(), " "))
+		if text == "" {
+			text = "Hello, I'm " + s.name + ". Say my name, then what you want."
+		}
+		if s.model == "" && strings.TrimSpace(base.OllamaModel) == "" {
+			s.model = "unset" // say uses no reply model
+		}
+		cfg, err := noraConfig(base, s)
+		if err != nil {
+			return err
+		}
+		return say(ctx, os.Stdout, cfg, text)
 	case "talk":
 		cfg, err := noraConfig(base, s)
 		if err != nil {
@@ -88,7 +103,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		return talk(ctx, os.Stdout, cfg, s, *bell, *unchecked)
 	default:
-		return fmt.Errorf("unknown command %q: use nora, nora listen or nora setup", command)
+		return fmt.Errorf("unknown command %q: use nora, nora listen, nora say or nora setup", command)
 	}
 }
 

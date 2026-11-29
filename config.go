@@ -28,7 +28,12 @@ type settings struct {
 	// multilingual pack it may come from; the English pack has 37.
 	voice       string
 	fullCatalog bool
-	device      string
+	// speechDevice is where obey-voice's own Phonon server runs on Linux:
+	// cpu, vulkan or cuda. Empty lets obey-voice choose, and it chooses cuda
+	// whenever an NVIDIA device exists, which then needs the CUDA toolkit to
+	// build. Phonon is small enough that cpu is a safe answer.
+	speechDevice string
+	device       string
 	// wake is how long the gate stays open after the name is heard live.
 	// Zero turns the wake window off: the name then only gives the cue.
 	wake time.Duration
@@ -95,6 +100,9 @@ func noraConfig(machine *config.Config, s settings) (*config.Config, error) {
 	cfg.TTSFallbackProvider = "disabled"
 	cfg.OpenAISpeechVoice = s.voice
 	cfg.OpenAISpeechMultilingual = s.fullCatalog
+	if s.speechDevice != "" {
+		cfg.OpenAISpeechBackend = s.speechDevice
+	}
 
 	// Nora only talks. With a wake window the room can reach the model, so
 	// the model must not be able to reach the machine.
