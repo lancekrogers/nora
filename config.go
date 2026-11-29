@@ -43,9 +43,13 @@ type settings struct {
 	frontend string
 }
 
-// defaultVoice is in Phonon's English pack, which installs on every machine
-// with no account and is licensed Apache 2.0.
-const defaultVoice = "Harper"
+// defaultVoice is Annika, from Phonon's multilingual pack (Lance's choice,
+// 2026-11-28; Nora is noncommercial). englishDefaultVoice is the one to fall
+// back on where that pack cannot be had: it installs with no account.
+const (
+	defaultVoice        = "Annika"
+	englishDefaultVoice = "Harper"
+)
 
 // englishVoices are the 37 voices of Phonon's English pack, as listed in
 // Gradium's catalog (gradium/phonon-voices, language "en"). Every other
@@ -211,16 +215,12 @@ func keywordModelDir(cfg *config.Config) string {
 func printVoices(out io.Writer) {
 	fmt.Fprintln(out, "English pack (installs anywhere, Apache 2.0):")
 	for _, voice := range englishVoices {
-		mark := ""
-		if voice == defaultVoice {
-			mark = " (default)"
-		}
-		fmt.Fprintf(out, "  %s%s\n", voice, mark)
+		fmt.Fprintf(out, "  %s\n", voice)
 	}
 	fmt.Fprintln(out, "\nMultilingual pack (65 more voices in German, Spanish, French and Portuguese; noncommercial licence):")
-	fmt.Fprintln(out, "  Annika, a German voice, and any other name from Gradium's Phonon catalog.")
+	fmt.Fprintf(out, "  %s (default), a German voice, and any other name from Gradium's Phonon catalog.\n", defaultVoice)
 	fmt.Fprintln(out, "  On macOS Ollama serves this pack. On Linux it needs access approved at")
 	fmt.Fprintln(out, "  https://huggingface.co/gradium/phonon-40m-multilingual and `hf auth login`.")
-	fmt.Fprintln(out, "\nChoose one with -voice, for setup as well:  nora setup -voice Annika   nora -voice Annika -model ...")
+	fmt.Fprintf(out, "\nChoose one with -voice, for setup as well:  nora setup -voice %s   nora -voice %s -model ...\n", englishDefaultVoice, englishDefaultVoice)
 	fmt.Fprintln(out, "Hear one:  nora say -voice Zoey \"Hello there\"")
 }

@@ -55,9 +55,9 @@ func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
 	if !config.OpenAISpeechSelected(cfg) || cfg.TTSFallbackProvider != "disabled" || cfg.BrainProvider != "ollama" {
 		t.Errorf("tts=%q fallback=%q brain=%q", cfg.TTSProvider, cfg.TTSFallbackProvider, cfg.BrainProvider)
 	}
-	// The default voice has to work on a machine with no account anywhere.
-	if cfg.OpenAISpeechVoice != "Harper" || cfg.OpenAISpeechMultilingual {
-		t.Errorf("voice=%q multilingual=%v: the default must come from the English pack", cfg.OpenAISpeechVoice, cfg.OpenAISpeechMultilingual)
+	// Annika is only in the multilingual pack, so the default has to select it.
+	if cfg.OpenAISpeechVoice != "Annika" || !cfg.OpenAISpeechMultilingual {
+		t.Errorf("voice=%q multilingual=%v", cfg.OpenAISpeechVoice, cfg.OpenAISpeechMultilingual)
 	}
 	// The wake window lets the room reach the model. It must not reach tools.
 	if cfg.VoiceToolsEnabled || cfg.VoiceWorkEnabled || cfg.GroupParticipationEnabled || brain.ToolSurfaceContext(cfg) != "" {
@@ -282,7 +282,7 @@ func TestRunRejectsWhatItCannotDo(t *testing.T) {
 	config.SetConfigDirForTest(t, filepath.Join(home, "install"))
 	var listed bytes.Buffer
 	printVoices(&listed)
-	if !strings.Contains(listed.String(), "Harper (default)") || !strings.Contains(listed.String(), "Annika") || !strings.Contains(listed.String(), "noncommercial") {
+	if !strings.Contains(listed.String(), "Annika (default)") || !strings.Contains(listed.String(), "Harper") || !strings.Contains(listed.String(), "noncommercial") {
 		t.Errorf("voices listing:\n%s", listed.String())
 	}
 	if err := run(context.Background(), []string{"sing"}); err == nil || !strings.Contains(err.Error(), "unknown command") {

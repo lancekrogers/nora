@@ -57,13 +57,13 @@ go build -o nora .
 
 `setup` installs voice detection, the Parakeet recogniser, the keyword model and the Phonon voice. Models obey-voice already installed are reused. Hearing is installed first, so `nora listen` works even if the voice step fails.
 
-**Voices.** Nora speaks with Phonon. The default voice is Harper, from Phonon's English pack: 37 voices, Apache 2.0, and it installs on any machine. `./nora voices` lists them, and `-voice NAME` picks one, for `setup` as well as for talking. `./nora say -voice Zoey "Hello there"` lets you hear one.
+**Voices.** Nora speaks with Phonon, and its default voice is Annika. `./nora voices` lists the others, `-voice NAME` picks one for `setup` as well as for talking, and `./nora say -voice Zoey "Hello there"` lets you hear one.
 
 > [!NOTE]
-> **Annika and the other non-English voices** are in Phonon's multilingual pack, and `-voice Annika` selects that pack by itself.
-> - It is licensed CC BY-NC 4.0: noncommercial use only.
-> - On macOS, Ollama serves it. On Linux, obey-voice runs its own Phonon server and the download needs access approved on the [model page](https://huggingface.co/gradium/phonon-40m-multilingual) and `hf auth login`. Ollama on Linux cannot run it.
-> - Annika is a German voice. Nobody has heard it through Nora yet.
+> **Annika needs Phonon's multilingual pack**, which Nora selects by itself.
+> - On macOS, Ollama serves it.
+> - On Linux, obey-voice runs its own Phonon server and the download needs access approved on the [model page](https://huggingface.co/gradium/phonon-40m-multilingual) and `hf auth login`. Ollama on Linux cannot run it. Without that access, `-voice Harper` uses the English pack, which installs with no account.
+> - The multilingual pack is licensed CC BY-NC 4.0, for noncommercial use. The English pack's 37 voices are Apache 2.0.
 
 <details>
 <summary><strong>Echo cancellation and speakers</strong></summary>
@@ -100,7 +100,7 @@ How it decides what is meant for it:
 | `-model MODEL` | Ollama model for replies (default: obey-voice's `ollama_model`) |
 | `-name NAME` | the name it answers to (default `Nora`) |
 | `-aliases A,B` | other spellings of the name the recogniser produces (default `Norah`) |
-| `-voice VOICE` | Phonon voice (default `Harper`); `nora voices` lists them |
+| `-voice VOICE` | Phonon voice (default `Annika`); `nora voices` lists them |
 | `-speech-device DEVICE` | Linux only: run the voice on `cpu`, `vulkan` or `cuda`. obey-voice picks `cuda` whenever an NVIDIA card is present, which needs the CUDA toolkit; `cpu` always works |
 | `-device NAME` | microphone (default: the system's) |
 | `-wake DURATION` | how long the name alone keeps it listening (default 8 s; `0` means the request must come with the name) |
