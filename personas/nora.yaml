@@ -6,6 +6,6 @@ aliases:
 builtin: true
 tts:
     provider: openai-speech
-    voice: Annika
+    voice: Zoey
 prompts:
     persona: nora

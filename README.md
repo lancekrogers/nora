@@ -39,7 +39,7 @@ Not ready to release, and **nobody has had a spoken conversation with it yet**.
 |---|---|
 | Built, and its tests pass | Linux |
 | A typed conversation, from a fresh install | Linux, against a stand-in for Ollama |
-| The Annika voice speaking through headphones | Linux |
+| The voice speaking through headphones (Harper and Annika; Zoey not yet heard) | Linux |
 | `nora listen` on a real microphone | Linux |
 | A spoken conversation in the chat | not yet |
 | Built or run on macOS | not yet |
@@ -65,11 +65,9 @@ The first chat checks for the speech models and installs what is missing, with a
 
 `./nora --text` lets you type instead of speaking.
 
-> [!NOTE]
-> **The voice is Phonon's "Annika", from Phonon's multilingual pack.**
-> - On macOS, Ollama serves that pack.
-> - On Linux, obey-voice runs its own Phonon server and the download needs access approved on the [model page](https://huggingface.co/gradium/phonon-40m-multilingual) and `hf auth login`. Ollama on Linux cannot run it. Without that access the voice step fails; `nora config set openai_speech_multilingual false` and a voice from the English pack (`nora voices` lists them) need no account.
-> - The multilingual pack is licensed CC BY-NC 4.0, for noncommercial use. The English pack's 37 voices are Apache 2.0.
+**The voice** is Phonon's Zoey, from its English pack: 37 voices, Apache 2.0, and it installs with no account. `./nora voices` lists them, `./nora say -voice Harper "Hello there"` lets you hear one, and `./nora persona edit nora --voice Harper` makes it Nora's.
+
+Phonon's multilingual pack has 65 more voices (Annika among them). It is licensed for noncommercial use, Ollama serves it on macOS, and on Linux the download needs access approved on the [model page](https://huggingface.co/gradium/phonon-40m-multilingual). `./nora config set openai_speech_multilingual true` selects it.
 
 <details>
 <summary><strong>Echo cancellation and speakers</strong></summary>

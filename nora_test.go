@@ -34,7 +34,7 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 	for key, want := range map[string]any{
 		"name_summon_enabled": true, "acoustic_name_enabled": true, "stt_provider": "parakeet",
 		"voice_frontend": "nlms", "barge_in_enabled": true,
-		"openai_speech_multilingual": true, "openai_speech_backend": "cpu",
+		"openai_speech_multilingual": false, "openai_speech_backend": "cpu",
 		"skills_enabled": false, "ollama_model": replyModels[0],
 	} {
 		if got := product.Defaults[key]; got != want {
@@ -82,7 +82,7 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		t.Errorf("--help:\n%.400s", help)
 	}
 	personas := run("persona", "list")
-	if !strings.Contains(personas, "Nora (nora)") || !strings.Contains(personas, "Annika") {
+	if !strings.Contains(personas, "Nora (nora)") || !strings.Contains(personas, "Zoey") {
 		t.Errorf("personas:\n%s", personas)
 	}
 	for _, theirs := range []string{"Obey (obey)", "Samantha", "Jarvis", "Veronica", "Dylan", "Santa"} {
@@ -95,7 +95,7 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		t.Errorf("paths:\n%s", paths)
 	}
 	voices := run("voices")
-	if !strings.Contains(voices, "Annika (default)") || !strings.Contains(voices, "Harper") {
+	if !strings.Contains(voices, "Zoey (default)") || !strings.Contains(voices, "Annika") {
 		t.Errorf("voices:\n%s", voices)
 	}
 
@@ -197,7 +197,7 @@ func TestVoiceChoosesItsPack(t *testing.T) {
 	}
 	var listed bytes.Buffer
 	printVoices(&listed)
-	if !strings.Contains(listed.String(), "Annika (default)") || !strings.Contains(listed.String(), "Harper") || !strings.Contains(listed.String(), "noncommercial") {
+	if !strings.Contains(listed.String(), "Zoey (default)") || !strings.Contains(listed.String(), "Annika") || !strings.Contains(listed.String(), "noncommercial") {
 		t.Errorf("voices listing:\n%s", listed.String())
 	}
 }

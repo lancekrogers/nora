@@ -33,7 +33,7 @@ type toolSettings struct {
 func runTool(ctx context.Context, name string, args []string) error {
 	s := toolSettings{voice: defaultVoice}
 	flags := flag.NewFlagSet("nora "+name, flag.ContinueOnError)
-	flags.StringVar(&s.voice, "voice", s.voice, "Phonon voice name, for example Annika or Harper")
+	flags.StringVar(&s.voice, "voice", s.voice, "Phonon voice name, for example Zoey or Harper")
 	flags.StringVar(&s.device, "device", "", "microphone name (default: the system's)")
 	flags.StringVar(&s.speechDevice, "speech-device", "", "Linux only: run the voice on cpu, vulkan or cuda (default: cpu)")
 	bell := flags.Bool("bell", false, "with listen: ring the terminal bell when the name is heard")
@@ -93,13 +93,8 @@ func keywordModelDir(cfg *config.Config) string {
 	return filepath.Join(config.ModelsDirFrom(cfg), config.AcousticNameModelDir)
 }
 
-// defaultVoice is Annika, from Phonon's multilingual pack (Lance's choice,
-// 2026-11-28; Nora is noncommercial). englishDefaultVoice is the one to fall
-// back on where that pack cannot be had: it installs with no account.
-const (
-	defaultVoice        = "Annika"
-	englishDefaultVoice = "Harper"
-)
+// defaultVoice is Nora's voice: Zoey, from Phonon's English pack.
+const defaultVoice = "Zoey"
 
 // englishVoices are the 37 voices of Phonon's English pack, as listed in
 // Gradium's catalog (gradium/phonon-voices, language "en"). Every other
@@ -134,14 +129,19 @@ func needsFullCatalog(voice string) bool {
 func printVoices(out io.Writer) {
 	fmt.Fprintln(out, "English pack (installs anywhere, Apache 2.0):")
 	for _, voice := range englishVoices {
-		fmt.Fprintf(out, "  %s\n", voice)
+		mark := ""
+		if voice == defaultVoice {
+			mark = " (default)"
+		}
+		fmt.Fprintf(out, "  %s%s\n", voice, mark)
 	}
 	fmt.Fprintln(out, "\nMultilingual pack (65 more voices in German, Spanish, French and Portuguese; noncommercial licence):")
-	fmt.Fprintf(out, "  %s (default), a German voice, and any other name from Gradium's Phonon catalog.\n", defaultVoice)
+	fmt.Fprintln(out, "  Annika, a German voice, and any other name from Gradium's Phonon catalog.")
 	fmt.Fprintln(out, "  On macOS Ollama serves this pack. On Linux it needs access approved at")
 	fmt.Fprintln(out, "  https://huggingface.co/gradium/phonon-40m-multilingual and `hf auth login`.")
-	fmt.Fprintf(out, "\nHear one:  nora say -voice Zoey \"Hello there\"\n")
-	fmt.Fprintf(out, "Use one:   nora persona edit nora, or `nora config set openai_speech_voice %s`\n", englishDefaultVoice)
+	fmt.Fprintln(out, "  Using one also needs `nora config set openai_speech_multilingual true`.")
+	fmt.Fprintf(out, "\nHear one:  nora say -voice Harper \"Hello there\"\n")
+	fmt.Fprintln(out, "Use one:   nora persona edit nora --voice Harper")
 }
 
 // voiceLabel names the voice and, when it matters, the pack it comes from.

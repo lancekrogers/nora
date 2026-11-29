@@ -61,13 +61,14 @@ func nora() voiceapp.Product {
 			"voice_frontend":   "nlms",
 			"barge_in_enabled": true,
 
-			// The voice is Phonon's Annika, set on the persona. It is in the
-			// multilingual pack. The voice server runs on the CPU: obey-voice
-			// would pick CUDA on any machine with an NVIDIA card, which needs
-			// the CUDA toolkit to build, and Phonon is small enough not to
-			// need a GPU. With no second engine to fall back to, a reply
-			// waits for Phonon.
-			"openai_speech_multilingual": true,
+			// The voice is Phonon's Zoey, set on the persona (Lance's choice,
+			// 2026-11-29). It is in Phonon's English pack, which installs on
+			// any machine with no account and is licensed Apache 2.0. The
+			// voice server runs on the CPU: obey-voice would pick CUDA on any
+			// machine with an NVIDIA card, which needs the CUDA toolkit to
+			// build, and Phonon is small enough not to need a GPU. With no
+			// second engine to fall back to, a reply waits for Phonon.
+			"openai_speech_multilingual": false,
 			"openai_speech_backend":      "cpu",
 			"voice_fallback_provider":    "disabled",
 
