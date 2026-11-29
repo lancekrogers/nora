@@ -3,7 +3,7 @@
 # NORA_FLAGS holds flags every command should get on this machine, for example
 # in .env:
 #
-#   NORA_FLAGS="-speech-device cpu -full-catalog=false -voice Harper"
+#   NORA_FLAGS="-speech-device cpu -voice Zoey"
 #
 # Anything after the recipe name is passed to nora as well:
 #
@@ -43,7 +43,7 @@ listen *ARGS: build
 talk MODEL *ARGS: build
     {{binary}} -model {{MODEL}} {{flags}} {{ARGS}}
 
-# List the voice names this machine serves (needs obey-voice installed)
+# List the voices Nora can speak with
 [no-cd]
-voices:
-    obey-voice voices --provider openai-speech
+voices: build
+    {{binary}} voices

@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -24,10 +25,9 @@ type settings struct {
 	name    string
 	aliases []string
 	model   string
-	// voice is a Phonon voice name. fullCatalog selects the 102-voice
-	// multilingual pack it may come from; the English pack has 37.
-	voice       string
-	fullCatalog bool
+	// voice is a Phonon voice name. Which of Phonon's two packs it comes
+	// from follows from the name: see needsFullCatalog.
+	voice string
 	// speechDevice is where obey-voice's own Phonon server runs on Linux:
 	// cpu, vulkan or cuda. Empty lets obey-voice choose, and it chooses cuda
 	// whenever an NVIDIA device exists, which then needs the CUDA toolkit to
@@ -41,6 +41,39 @@ type settings struct {
 	followUp time.Duration
 	// frontend is the echo canceller: see pickFrontend.
 	frontend string
+}
+
+// defaultVoice is in Phonon's English pack, which installs on every machine
+// with no account and is licensed Apache 2.0.
+const defaultVoice = "Harper"
+
+// englishVoices are the 37 voices of Phonon's English pack, as listed in
+// Gradium's catalog (gradium/phonon-voices, language "en"). Every other
+// voice, such as the German "Annika", is only in the multilingual pack: 102
+// voices, licensed CC BY-NC 4.0 for noncommercial use, served by Ollama on
+// macOS and needing approved access on Hugging Face on Linux.
+var englishVoices = []string{
+	"Alfie", "Azgorath", "Bryony", "Captain Silas Blackwater", "Delia", "Easton", "Edwin", "Elodie-Rose",
+	"Everly", "Fairy Godmother", "Fennick the Young Elf", "Freya", "Grub the Ogre", "Hadley", "Harper", "Hugh",
+	"Imogen", "Juniper", "Lottie", "Maeve", "Master Aldric", "Micah", "Miles", "Morwenna of the Deep",
+	"Old Mortlake", "Pippa", "Preston", "Russell", "Sir Bramwell", "Spencer", "Teddy", "The Snow Queen",
+	"The Thing Under the Stairs", "Toby", "Trevor", "Vyrmathrax the Ancient", "Zoey",
+}
+
+// needsFullCatalog reports whether voice is outside the English pack. Names
+// are matched the way the speech server matches them, without regard to case.
+// "default" is each pack's own unnamed voice, so it stays on the English one.
+func needsFullCatalog(voice string) bool {
+	voice = strings.TrimSpace(voice)
+	if voice == "" || strings.EqualFold(voice, config.DefaultOpenAISpeechVoice) {
+		return false
+	}
+	for _, english := range englishVoices {
+		if strings.EqualFold(voice, english) {
+			return false
+		}
+	}
+	return true
 }
 
 // pickFrontend chooses the echo canceller. WebRTC's is the better one, but
@@ -61,7 +94,7 @@ func pickFrontend(base *config.Config) string {
 }
 
 func defaultSettings() settings {
-	return settings{name: "Nora", aliases: []string{"Norah"}, voice: "Annika", fullCatalog: true, wake: 8 * time.Second, followUp: 10 * time.Second,
+	return settings{name: "Nora", aliases: []string{"Norah"}, voice: defaultVoice, wake: 8 * time.Second, followUp: 10 * time.Second,
 		frontend: config.VoiceFrontendNLMS}
 }
 
@@ -99,7 +132,7 @@ func noraConfig(machine *config.Config, s settings) (*config.Config, error) {
 	cfg.TTSProvider = config.OpenAISpeechProviderName
 	cfg.TTSFallbackProvider = "disabled"
 	cfg.OpenAISpeechVoice = s.voice
-	cfg.OpenAISpeechMultilingual = s.fullCatalog
+	cfg.OpenAISpeechMultilingual = needsFullCatalog(s.voice)
 	if s.speechDevice != "" {
 		cfg.OpenAISpeechBackend = s.speechDevice
 	}
@@ -172,4 +205,22 @@ func writePromptsTo(dir string) (string, error) {
 // keywordModelDir is where obey-voice installs the keyword model.
 func keywordModelDir(cfg *config.Config) string {
 	return filepath.Join(config.ModelsDirFrom(cfg), config.AcousticNameModelDir)
+}
+
+// printVoices lists what -voice accepts.
+func printVoices(out io.Writer) {
+	fmt.Fprintln(out, "English pack (installs anywhere, Apache 2.0):")
+	for _, voice := range englishVoices {
+		mark := ""
+		if voice == defaultVoice {
+			mark = " (default)"
+		}
+		fmt.Fprintf(out, "  %s%s\n", voice, mark)
+	}
+	fmt.Fprintln(out, "\nMultilingual pack (65 more voices in German, Spanish, French and Portuguese; noncommercial licence):")
+	fmt.Fprintln(out, "  Annika, a German voice, and any other name from Gradium's Phonon catalog.")
+	fmt.Fprintln(out, "  On macOS Ollama serves this pack. On Linux it needs access approved at")
+	fmt.Fprintln(out, "  https://huggingface.co/gradium/phonon-40m-multilingual and `hf auth login`.")
+	fmt.Fprintln(out, "\nChoose one with -voice, for setup as well:  nora setup -voice Annika   nora -voice Annika -model ...")
+	fmt.Fprintln(out, "Hear one:  nora say -voice Zoey \"Hello there\"")
 }

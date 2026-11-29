@@ -55,8 +55,9 @@ func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
 	if !config.OpenAISpeechSelected(cfg) || cfg.TTSFallbackProvider != "disabled" || cfg.BrainProvider != "ollama" {
 		t.Errorf("tts=%q fallback=%q brain=%q", cfg.TTSProvider, cfg.TTSFallbackProvider, cfg.BrainProvider)
 	}
-	if cfg.OpenAISpeechVoice != "Annika" || !cfg.OpenAISpeechMultilingual || config.OpenAISpeechModel(cfg) == config.DefaultOpenAISpeechModel {
-		t.Errorf("voice=%q full catalog=%v model=%q: Annika is only in the multilingual pack", cfg.OpenAISpeechVoice, cfg.OpenAISpeechMultilingual, config.OpenAISpeechModel(cfg))
+	// The default voice has to work on a machine with no account anywhere.
+	if cfg.OpenAISpeechVoice != "Harper" || cfg.OpenAISpeechMultilingual {
+		t.Errorf("voice=%q multilingual=%v: the default must come from the English pack", cfg.OpenAISpeechVoice, cfg.OpenAISpeechMultilingual)
 	}
 	// The wake window lets the room reach the model. It must not reach tools.
 	if cfg.VoiceToolsEnabled || cfg.VoiceWorkEnabled || cfg.GroupParticipationEnabled || brain.ToolSurfaceContext(cfg) != "" {
@@ -76,12 +77,12 @@ func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
 
 func TestNoraConfigTakesTheCommandLine(t *testing.T) {
 	s := defaultSettings()
-	s.name, s.aliases, s.model, s.voice, s.fullCatalog, s.device = "Juno", nil, "small", "Harper", false, "Headset"
+	s.name, s.aliases, s.model, s.voice, s.device = "Juno", nil, "small", "Zoey", "Headset"
 	cfg, err := noraConfig(hostile(), s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.AgentName != "Juno" || len(cfg.NameSummonAliases) != 0 || cfg.OllamaModel != "small" || cfg.OpenAISpeechVoice != "Harper" || cfg.OpenAISpeechMultilingual || cfg.InputDevice != "Headset" {
+	if cfg.AgentName != "Juno" || len(cfg.NameSummonAliases) != 0 || cfg.OllamaModel != "small" || cfg.OpenAISpeechVoice != "Zoey" || cfg.OpenAISpeechMultilingual || cfg.InputDevice != "Headset" {
 		t.Errorf("%q %q %q %q %q", cfg.AgentName, cfg.NameSummonAliases, cfg.OllamaModel, cfg.OpenAISpeechVoice, cfg.InputDevice)
 	}
 	base := hostile()
@@ -279,10 +280,37 @@ func TestRunRejectsWhatItCannotDo(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	config.SetConfigDirForTest(t, filepath.Join(home, "install"))
+	var listed bytes.Buffer
+	printVoices(&listed)
+	if !strings.Contains(listed.String(), "Harper (default)") || !strings.Contains(listed.String(), "Annika") || !strings.Contains(listed.String(), "noncommercial") {
+		t.Errorf("voices listing:\n%s", listed.String())
+	}
 	if err := run(context.Background(), []string{"sing"}); err == nil || !strings.Contains(err.Error(), "unknown command") {
 		t.Errorf("unknown command: %v", err)
 	}
 	if entries, _ := os.ReadDir(filepath.Join(home, "install")); len(entries) != 0 {
 		t.Errorf("a refused command wrote %d files into the install", len(entries))
+	}
+}
+
+// The voice decides the pack: nobody should have to know that Annika is in a
+// different download from Harper.
+func TestVoiceChoosesItsPack(t *testing.T) {
+	if len(englishVoices) != 37 {
+		t.Fatalf("%d English voices, the English pack has 37", len(englishVoices))
+	}
+	for voice, multilingual := range map[string]bool{
+		"Harper": false, "harper": false, " Zoey ": false, "Fennick the Young Elf": false, "default": false, "": false,
+		"Annika": true, "annika": true, "Lucía-Sol": true, "a voice nobody has heard of": true,
+	} {
+		s := defaultSettings()
+		s.voice = voice
+		cfg, err := noraConfig(hostile(), s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.OpenAISpeechMultilingual != multilingual {
+			t.Errorf("voice %q: multilingual pack = %v, want %v", voice, cfg.OpenAISpeechMultilingual, multilingual)
+		}
 	}
 }

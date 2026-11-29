@@ -57,13 +57,13 @@ go build -o nora .
 
 `setup` installs voice detection, the Parakeet recogniser, the keyword model and the Phonon voice. Models obey-voice already installed are reused. Hearing is installed first, so `nora listen` works even if the voice step fails.
 
+**Voices.** Nora speaks with Phonon. The default voice is Harper, from Phonon's English pack: 37 voices, Apache 2.0, and it installs on any machine. `./nora voices` lists them, and `-voice NAME` picks one, for `setup` as well as for talking. `./nora say -voice Zoey "Hello there"` lets you hear one.
+
 > [!NOTE]
-> **The voice is Phonon's "Annika".**
-> - It is in Phonon's multilingual pack only. On macOS, Ollama serves that pack as `phonon:40m-multilingual`. On Linux, obey-voice builds and runs its own Phonon server, and downloading the multilingual weights needs access granted on the model's Hugging Face page and `hf auth login`.
-> - The multilingual pack is licensed CC BY-NC 4.0: noncommercial use only. The English pack is Apache 2.0.
-> - The catalog lists Annika as a German voice. How it sounds speaking English has not been heard yet.
->
-> For the English pack instead: `./nora -full-catalog=false -voice Harper`, with the same flags for `setup`. `obey-voice voices --provider openai-speech` lists the names a machine serves.
+> **Annika and the other non-English voices** are in Phonon's multilingual pack, and `-voice Annika` selects that pack by itself.
+> - It is licensed CC BY-NC 4.0: noncommercial use only.
+> - On macOS, Ollama serves it. On Linux, obey-voice runs its own Phonon server and the download needs access approved on the [model page](https://huggingface.co/gradium/phonon-40m-multilingual) and `hf auth login`. Ollama on Linux cannot run it.
+> - Annika is a German voice. Nobody has heard it through Nora yet.
 
 <details>
 <summary><strong>Echo cancellation and speakers</strong></summary>
@@ -100,8 +100,8 @@ How it decides what is meant for it:
 | `-model MODEL` | Ollama model for replies (default: obey-voice's `ollama_model`) |
 | `-name NAME` | the name it answers to (default `Nora`) |
 | `-aliases A,B` | other spellings of the name the recogniser produces (default `Norah`) |
-| `-voice VOICE` | Phonon voice name (default `Annika`) |
-| `-full-catalog=false` | use Phonon's English pack (37 voices, Apache 2.0) and not the multilingual one (102 voices, noncommercial) |
+| `-voice VOICE` | Phonon voice (default `Harper`); `nora voices` lists them |
+| `-speech-device DEVICE` | Linux only: run the voice on `cpu`, `vulkan` or `cuda`. obey-voice picks `cuda` whenever an NVIDIA card is present, which needs the CUDA toolkit; `cpu` always works |
 | `-device NAME` | microphone (default: the system's) |
 | `-wake DURATION` | how long the name alone keeps it listening (default 8 s; `0` means the request must come with the name) |
 | `-follow-up DURATION` | how long after a reply an answer needs no name (default 10 s; `0` turns it off) |
@@ -180,6 +180,7 @@ With [just](https://just.systems) installed, `just` lists everything:
 just build                       # bin/nora
 just voice setup                 # download the speech models and the voice
 just voice say "Hello there"     # hear the voice: no microphone, no model
+just voice voices                # the voices to choose from
 just voice listen                # the wake word alone
 just voice talk <ollama model>   # talk to Nora
 just test                        # unit tests; also `just test race`, `just test cover`

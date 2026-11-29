@@ -4,6 +4,7 @@
 //	nora listen    the wake word alone: print each time the name is heard
 //	nora setup     download the models it needs
 //	nora say TEXT  speak a line in its voice, with no microphone or model
+//	nora voices    list the voices it can speak with
 package main
 
 import (
@@ -39,8 +40,7 @@ func run(ctx context.Context, args []string) error {
 	flags.StringVar(&s.name, "name", s.name, "the name it answers to")
 	flags.StringVar(&aliases, "aliases", aliases, "comma-separated other spellings of the name the recogniser produces")
 	flags.StringVar(&s.model, "model", "", "Ollama model for replies (default: obey-voice's ollama_model)")
-	flags.StringVar(&s.voice, "voice", s.voice, "Phonon voice name")
-	flags.BoolVar(&s.fullCatalog, "full-catalog", s.fullCatalog, "use Phonon's multilingual pack (102 voices, noncommercial licence); false uses the English pack (37 voices, Apache 2.0)")
+	flags.StringVar(&s.voice, "voice", s.voice, "Phonon voice name, for example Harper or Annika; a voice outside the English pack uses the multilingual one (noncommercial licence)")
 	flags.StringVar(&s.device, "device", "", "microphone name (default: the system's)")
 	flags.DurationVar(&s.wake, "wake", s.wake, "how long the name alone keeps it listening; 0 means the request must come with the name")
 	flags.DurationVar(&s.followUp, "follow-up", s.followUp, "how long after a reply an answer needs no name; 0 turns it off")
@@ -83,6 +83,9 @@ func run(ctx context.Context, args []string) error {
 			return err
 		}
 		return setup(ctx, os.Stdout, cfg)
+	case "voices":
+		printVoices(os.Stdout)
+		return nil
 	case "say":
 		text := strings.TrimSpace(strings.Join(flags.Args(), " "))
 		if text == "" {
@@ -103,7 +106,7 @@ func run(ctx context.Context, args []string) error {
 		}
 		return talk(ctx, os.Stdout, cfg, s, *bell, *unchecked)
 	default:
-		return fmt.Errorf("unknown command %q: use nora, nora listen, nora say or nora setup", command)
+		return fmt.Errorf("unknown command %q: use nora, nora listen, nora say, nora voices or nora setup", command)
 	}
 }
 

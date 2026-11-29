@@ -31,7 +31,7 @@ func say(ctx context.Context, out io.Writer, cfg *config.Config, text string) er
 		default:
 		}
 	})
-	fmt.Fprintf(out, "Speaking as %s...\n", cfg.OpenAISpeechVoice)
+	fmt.Fprintf(out, "Speaking as %s...\n", voiceLabel(cfg))
 	agent, cleanup, err := voiceagent.New(ctx, voiceagent.Options{
 		Config: cfg, Events: bus, TextOnly: true, Brain: &parrot{line: text},
 		Logf: func(format string, args ...any) { fmt.Fprintf(out, "  "+format+"\n", args...) },
