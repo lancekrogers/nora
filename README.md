@@ -1,29 +1,110 @@
-# Nora
+<p align="center">
+  <img src="docs/assets/nora-logo.svg" width="330" alt="nora">
+</p>
+<p align="center"><strong>A voice assistant that answers to its name.</strong></p>
+<p align="center">
+  <a href="https://github.com/Obedience-Corp/festival"><img src="https://img.shields.io/badge/built%20with-Festival-7c3aed.svg" alt="Built with Festival"></a>
+  <a href="https://github.com/Obedience-Corp/obey-voice"><img src="https://img.shields.io/badge/built%20on-obey--voice-fb7185?style=flat" alt="Built on obey-voice"></a>
+  <img src="https://img.shields.io/badge/runs-100%25%20locally-fb7185?style=flat" alt="Runs 100% locally">
+  <img src="https://img.shields.io/badge/Go-1.26%2B-00ADD8?style=flat" alt="Go 1.26 or newer">
+  <img src="https://img.shields.io/badge/status-first%20version-fbbf24?style=flat" alt="Status: first version">
+</p>
+<p align="center">
+  <a href="#get-started">Get started</a> ·
+  <a href="#talking-to-it">Talking to it</a> ·
+  <a href="#the-wake-word-alone">Wake word</a> ·
+  <a href="#before-you-trust-it">Before you trust it</a> ·
+  <a href="#how-it-relates-to-obey-voice">obey-voice</a>
+</p>
 
-A voice assistant you talk to by name, built on [obey-voice](https://github.com/Obedience-Corp/obey-voice). Say "Nora, ..." and it answers out loud. Speech that is not for it is ignored.
+**Say "Nora, ..." and it answers out loud. Speech that is not for it is ignored.** Nora is a small voice assistant built on [obey-voice](https://github.com/Obedience-Corp/obey-voice): it listens for its name, sends your request to a local model, and speaks the reply.
 
-Nora is small on purpose. obey-voice does the listening, recognition, model calls, speech and echo cancellation. Nora supplies the name, the settings and what you see in the terminal. It exists to try obey-voice's name summon and live wake word with a real voice on real hardware, and to show what a product on top of obey-voice takes.
+<p align="center">
+  <img src="docs/assets/terminal.svg" width="860" alt="A terminal session: Nora hears its name, answers 'It's Paris' to a question addressed to it, and ignores a question about dinner that was not addressed to it.">
+</p>
+<p align="center"><em>What the terminal shows, one line per event. An illustration of the output, not a recording.</em></p>
 
-Status: first version. On Linux it has been built, its tests pass, `nora listen` has run on a real microphone, and `nora` has been started with the real microphone, recogniser, voice and keyword model against a stand-in for Ollama. Nobody has spoken to it yet. It has not been built or run on macOS, and it has not answered through a real model on any machine.
+- **Answers to its name:** "Nora, what time is it" in one breath, or the name, a pause, then the request.
+- **Ignores the rest:** talk in the room that is not addressed to it is noted and dropped.
+- **Follows up:** after it asks you something, your answer needs no name.
+- **Stays local:** recognition, the wake word and the voice run on your machine, with replies from a model in Ollama.
+- **Can only talk:** it has no tools. It cannot run commands, read files or change anything on the computer.
 
-## What you need
+Nora is small on purpose. obey-voice does the listening, recognition, model calls, speech and echo cancellation; Nora supplies the name, the settings and what you see in the terminal. It exists to try obey-voice's name summon and live wake word with a real voice on real hardware, and to show what a product on top of obey-voice takes.
 
-- Go 1.26 and a C compiler (obey-voice uses cgo for audio and the speech models).
-- [Ollama](https://ollama.com) running, with a model installed for replies.
-- A microphone and speakers. Echo cancellation is on, so open speakers work; a headset is still the cleaner test.
+## Status
 
-## Build and set up
+First version, and **nobody has spoken to it yet**.
+
+| | |
+|---|---|
+| Built, and its tests pass | Linux |
+| `nora listen` on a real microphone | Linux |
+| `nora` started with the real microphone, recogniser, voice and keyword model | Linux, against a stand-in for Ollama |
+| A reply from a real model | not yet, on any machine |
+| Built or run on macOS | not yet |
+
+## Get started
+
+You need Go 1.26 and a C compiler (obey-voice uses cgo for audio and the speech models), [Ollama](https://ollama.com) running with a model installed for replies, and a microphone and speakers.
 
 ```sh
 go build -o nora .
-./nora setup          # downloads the speech models
+./nora setup                                   # downloads the speech models
+./nora -model <an installed Ollama model>      # then say: "Nora, ..."
 ```
 
-`setup` downloads voice detection, the Parakeet recogniser, the keyword model and the Kokoro voice into obey-voice's models directory. Models already installed by obey-voice are reused. Hearing is installed first, so `nora listen` works even if the voice download fails.
+`setup` downloads voice detection, the Parakeet recogniser, the keyword model and the Kokoro voice into obey-voice's models directory. Models obey-voice already installed are reused. Hearing is installed first, so `nora listen` works even if the voice download fails.
 
-**The voice download fails today.** The Kokoro archive was republished upstream on 2026-10-26 and obey-voice still pins the checksum of the older file, so a fresh install stops with "checksum mismatch". The fix is obey-voice pull request 503; once it merges, `go get github.com/Obedience-Corp/obey-voice@main` here picks it up. A machine where obey-voice installed Kokoro before that date is unaffected. If you put the Kokoro files in the models directory yourself, start Nora with `-unchecked`.
+> [!WARNING]
+> **The voice download fails today.** The Kokoro archive was republished upstream on 2026-10-26 and obey-voice still pins the checksum of the older file, so a fresh install stops with "checksum mismatch". The fix is obey-voice pull request 503; once it merges, `go get github.com/Obedience-Corp/obey-voice@main` here picks it up. A machine where obey-voice installed Kokoro before that date is unaffected. If you put the Kokoro files in the models directory yourself, start Nora with `-unchecked`.
 
-**Echo cancellation.** A plain `go build` uses obey-voice's built-in canceller (`nlms`). obey-voice's better one (WebRTC) is only in a binary built with `-tags apm` against the `webrtc-audio-processing` library; see `scripts/build-webrtc-apm.sh` in obey-voice. Nora uses WebRTC when it was built that way and says which it is using at startup. The built-in one also suppresses noise hard: on the development machine a quiet room read -77 dBFS through it against -54 dBFS raw. Whether that costs the keyword model any hits is not known.
+<details>
+<summary><strong>Echo cancellation and speakers</strong></summary>
+
+Echo cancellation is on, so open speakers work; a headset is still the cleaner test.
+
+A plain `go build` uses obey-voice's built-in canceller (`nlms`). obey-voice's better one (WebRTC) is only in a binary built with `-tags apm` against the `webrtc-audio-processing` library; see `scripts/build-webrtc-apm.sh` in obey-voice. Nora uses WebRTC when it was built that way and says which it is using at startup.
+
+The built-in one also suppresses noise hard: on the development machine a quiet room read -77 dBFS through it against -54 dBFS raw. Whether that costs the keyword model any hits is not known.
+
+</details>
+
+## Talking to it
+
+```sh
+./nora -model <an installed Ollama model>
+```
+
+How it decides what is meant for it:
+
+| You say | What happens |
+|---|---|
+| "Nora, what time is it" | Always answered: the name and the request came together. |
+| "Nora" ... "what time is it" | Answered: hearing the name keeps it listening for 8 seconds. |
+| An answer to Nora's own question | Needs no name for 10 seconds after it stops speaking. |
+| Anything else | Noted in the terminal and ignored. |
+| Something while Nora is speaking | Meant to interrupt it (barge-in is on). Not tried yet, including whether talk that is not for Nora also cuts a reply short. |
+
+<details>
+<summary><strong>Options</strong></summary>
+
+| Option | Meaning |
+|---|---|
+| `-model MODEL` | Ollama model for replies (default: obey-voice's `ollama_model`) |
+| `-name NAME` | the name it answers to (default `Nora`) |
+| `-aliases A,B` | other spellings of the name the recogniser produces (default `Norah`) |
+| `-voice VOICE` | Kokoro voice (default `af_heart`) |
+| `-device NAME` | microphone (default: the system's) |
+| `-wake DURATION` | how long the name alone keeps it listening (default 8 s; `0` means the request must come with the name) |
+| `-follow-up DURATION` | how long after a reply an answer needs no name (default 10 s; `0` turns it off) |
+| `-bell` | ring the terminal bell when the name is heard |
+| `-unchecked` | start even when a model was not installed and verified by `setup` |
+| `-for DURATION` | with `listen`: stop after this long |
+
+`OLLAMA_HOST` and `MODELS_DIR` in the environment override the Ollama address and the models directory.
+
+</details>
 
 ## The wake word alone
 
@@ -33,71 +114,49 @@ go build -o nora .
 
 This runs only the microphone and the keyword model. It prints a line each time it hears the name, the input level every five seconds, and a count at the end. Use it to answer two questions on a machine before anything else:
 
-- Say "Nora, ..." twenty times at your normal distance. How many were heard?
-- Leave it running through ten minutes of talk that does not say the name. How many times did it fire?
-
-If the level reads `silent`, the microphone is giving zeros. On macOS, allow the terminal under Privacy & Security > Microphone, and run Nora at the machine rather than over SSH.
+- **Does it hear you?** Say "Nora, ..." twenty times at your normal distance. How many were heard?
+- **Does it fire by mistake?** Leave it running through ten minutes of talk that does not say the name. How many times did it fire?
 
 `./nora listen -for 10m` stops by itself. `-bell` rings the terminal bell on each hit.
 
-## Talking to it
+If the level reads `silent`, the microphone is giving zeros. On macOS, allow the terminal under Privacy & Security > Microphone, and run Nora at the machine rather than over SSH.
 
-```sh
-./nora -model <an installed Ollama model>
-```
-
-The terminal shows what happened, one line each:
-
-```
-09:41:07.2  * name heard (nora)
-09:41:09.8  heard: Nora, what's the capital of France?
-09:41:10.6  nora: It's Paris.
-09:41:15.3  heard: what's for dinner tonight?
-09:41:15.3  note: Not addressed to Nora — ignored: “what's for dinner tonight?”
-```
-
-How it decides what is meant for it:
-
-- **Name and request together** ("Nora, what time is it") is always answered.
-- **Name, pause, request** ("Nora" ... "what time is it") works because hearing the name keeps it listening for 8 seconds. `-wake 0` turns that off; `-wake 15s` lengthens it.
-- **An answer to its own question** needs no name for 10 seconds after it stops speaking. `-follow-up 0` turns that off.
-- **Speaking over a reply** is meant to interrupt it (barge-in is on). Not tried yet, including whether talk that is not for Nora also cuts a reply short.
-
-Other flags: `-name` and `-aliases` change what it answers to, `-voice` picks a Kokoro voice, `-device` picks a microphone.
-
-## What to know before trusting it
+## Before you trust it
 
 - **It has no tools.** It can talk and nothing else. The settings that would give the model shell or file access are switched off in code, whatever obey-voice's own config says.
 - **The wake window answers more than it should.** While it is open, anything anyone says is answered. And the keyword model takes some other words for the name.
+- **Names heard while Nora is speaking are ignored** for the cue, so its own voice cannot wake it.
 - **"Nora" is not a clean wake word.** Measured with synthesized speech in three voices, on one continuous stream:
 
-  | | Result |
-  |---|---:|
-  | "Nora" heard, 30 clips that say it | 29 / 30 |
-  | "We met Lenora and Eleanor at dinner" taken for it | 2 of 3 voices |
-  | Laura, normal, aurora, adore a, ignore: taken for it | 0 of 21 |
-  | False matches in 36.7 minutes of other speech | 2, both the words "nor a" |
+| Test | Result |
+|---|---:|
+| "Nora" heard, in 30 clips that say it | 29 / 30 |
+| "We met Lenora and Eleanor at dinner" taken for it | 2 of 3 voices |
+| Laura, normal, aurora, adore a, ignore: taken for it | 0 of 21 |
+| False matches in 36.7 minutes of other speech | 2, both the words "nor a" |
 
-  That is about three false matches per hour of speech. Nobody has measured it with a real voice or in a real room.
-- **Names heard while Nora is speaking are ignored** for the cue, so its own voice cannot wake it.
+That is about three false matches per hour of speech. Nobody has measured it with a real voice or in a real room.
 
 ## How it relates to obey-voice
 
-Nora starts from the machine's obey-voice settings and overrides the ones that decide who it is, what it answers and what the model can reach: name, prompt, name summon, the keyword model, echo cancellation, the recogniser, the speech provider and voice, and every tool switch. Everything else the machine's obey-voice config changed is inherited, because obey-voice offers no defaults-only config to start from. `OLLAMA_HOST` and `MODELS_DIR` in the environment override the Ollama address and the models directory.
+Nora starts from the machine's obey-voice settings and overrides the ones that decide who it is, what it answers and what the model can reach: name, prompt, name summon, the keyword model, echo cancellation, the recogniser, the speech provider and voice, and every tool switch. Everything else the machine's obey-voice config changed is inherited, because obey-voice offers no defaults-only config to start from.
 
 It shares obey-voice's models directory and install directory; obey-voice has no public way to give an embedding program its own. Starting Nora and letting it idle wrote nothing there. What a conversation writes there has not been checked.
 
-Things found while building this that belong in obey-voice:
+<details>
+<summary><strong>Found while building this, and belonging in obey-voice</strong></summary>
 
-- The stale Kokoro checksum, above.
-- The WebRTC canceller needs a build tag and a system library, which a program that just imports obey-voice does not get.
-- There is no defaults-only config and no way to move the install directory.
-- A prompts directory must be laid out as `<kind>/<name>.yaml`; the embed example does not show one.
-- Skills (instructions obey-voice adds to a request when the user's words match one) are on by default and independent of the tools switch, so an embedding program picks up the machine's skills unless it sets `SkillsEnabled` to false. Nora now does.
+- **Stale Kokoro checksum:** see the warning under Get started.
+- **WebRTC canceller:** it needs a build tag and a system library, which a program that just imports obey-voice does not get.
+- **Config:** there is no defaults-only config and no way to move the install directory.
+- **Prompts directory:** it must be laid out as `<kind>/<name>.yaml`; the embed example does not show one.
+- **Skills:** instructions obey-voice adds to a request when the user's words match one are on by default and independent of the tools switch, so an embedding program picks up the machine's skills unless it sets `SkillsEnabled` to false. Nora now does.
+
+</details>
 
 Design notes are in the campaign under `workflow/design/nora-voice-agent` (WI-e93110).
 
-## Tests
+## Development
 
 ```sh
 go test ./...
