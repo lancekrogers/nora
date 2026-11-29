@@ -13,7 +13,9 @@ show:
 # Move to obey-voice's current main (or REF: a branch, tag or commit), then test
 [no-cd]
 obey-voice REF="main":
-    go get github.com/Obedience-Corp/obey-voice@{{REF}}
+    # Straight from the repository: the module proxy can serve a branch name
+    # from its cache for a while after the branch has moved.
+    GOPROXY=direct go get github.com/Obedience-Corp/obey-voice@{{REF}}
     go mod tidy
     go build ./...
     go test ./... -count=1

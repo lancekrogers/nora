@@ -50,7 +50,7 @@ What is still missing before it is a product:
 - **A chosen list of models.** Nora uses `lfm3:latest` because that is what it has been run against. Which models it should offer is undecided, and it does not fetch the model for you.
 - **Its own colours and logo in the chat.**
 - **The live wake word.** The chat decides from the transcript whether you addressed Nora. The cue the moment the name is heard, and "Nora" ... pause ... request, are built in obey-voice but not yet wired into its chat.
-- **Leftover obey-voice wording.** Some messages still say "Obey Voice" or suggest an `obey-voice` command, and `nora --help` lists every obey-voice command.
+- **Leftover obey-voice wording.** Some messages still say "Obey Voice" or suggest an `obey-voice` command. `nora --help` does not list Nora's own test commands (`listen`, `say`, `voices`).
 
 ## Get started
 

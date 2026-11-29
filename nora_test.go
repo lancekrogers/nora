@@ -81,6 +81,16 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	if !strings.Contains(help, "Nora — a voice assistant that answers to its name") || !strings.Contains(help, "nora [command]") {
 		t.Errorf("--help:\n%.400s", help)
 	}
+	for _, gone := range []string{"audiobook", "meeting", "serve", "narrate", "library", "benchmark"} {
+		if strings.Contains(help, "\n    "+gone+" ") {
+			t.Errorf("--help still lists obey-voice's %s", gone)
+		}
+	}
+	for _, kept := range []string{"continue", "config", "models", "doctor"} {
+		if !strings.Contains(help, "\n    "+kept+" ") {
+			t.Errorf("--help does not list %s", kept)
+		}
+	}
 	personas := run("persona", "list")
 	if !strings.Contains(personas, "Nora (nora)") || !strings.Contains(personas, "Zoey") {
 		t.Errorf("personas:\n%s", personas)

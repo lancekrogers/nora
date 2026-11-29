@@ -40,6 +40,12 @@ func nora() voiceapp.Product {
 		DefaultPersona: "nora",
 		Prompts:        prompts,
 
+		// The command line of an assistant, not of a toolkit: pick up a
+		// conversation, look at or change a setting, and find out what is
+		// wrong. (Nora's own test commands, listen, say and voices, are
+		// handled in main before the application starts.)
+		Commands: []string{"continue", "resume", "sessions", "config", "persona", "models", "doctor", "paths"},
+
 		// Just the chat: no launcher, and a handful of commands.
 		ChatOnly:     true,
 		ChatCommands: []string{"/clear", "/compact", "/mute", "/unmute", "/copy", "/image"},
