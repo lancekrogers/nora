@@ -55,6 +55,29 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 	if len(replyModels) == 0 {
 		t.Fatal("Nora has no reply model to offer")
 	}
+
+	// The same settings as the application loads them. `config get` printed
+	// "voice_frontend = nlms" while the loader had turned it off, and name
+	// summon was then refused: Nora answered everything she heard.
+	config.SetProductForTest(t, product)
+	config.SetConfigDirForTest(t, t.TempDir())
+	for name, cfg := range map[string]*config.Config{"a load": mustLoad(t), "the defaults": config.Defaults()} {
+		if config.VoiceFrontendOf(cfg) != config.VoiceFrontendNLMS || config.NameSummonSelfTriggerRisk(cfg) {
+			t.Errorf("%s: echo cancellation is %q, so name summon would be refused", name, config.VoiceFrontendOf(cfg))
+		}
+		if !cfg.NameSummonEnabled || !cfg.AcousticNameEnabled || cfg.SkillsEnabled {
+			t.Errorf("%s: summon=%v keyword=%v skills=%v", name, cfg.NameSummonEnabled, cfg.AcousticNameEnabled, cfg.SkillsEnabled)
+		}
+	}
+}
+
+func mustLoad(t *testing.T) *config.Config {
+	t.Helper()
+	cfg, err := config.LoadWithoutHooks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return cfg
 }
 
 // The real thing, built and run from a fresh home directory: what Nora shows,
@@ -176,9 +199,20 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	// The settings as the application loads them, not as `config get` prints
 	// them: the loader once turned Nora's echo cancellation off behind a
 	// default that still read "nlms", and name summon was then refused.
-	doctor := run("doctor")
-	if strings.Contains(doctor, "voice front end is off") || strings.Contains(doctor, "name_summon_enabled needs") {
+	// doctor exits non-zero on a fresh install, where no model is downloaded
+	// yet; what matters here is what it says about name summon.
+	check := exec.Command(binary, "doctor")
+	check.Dir, check.Env = home, env
+	out, _ := check.CombinedOutput()
+	doctor := string(out)
+	if !strings.Contains(doctor, "stt-provider") {
+		t.Fatalf("doctor did not run:\n%s", doctor)
+	}
+	if strings.Contains(doctor, "name-summon") && !strings.Contains(doctor, "[OK  ] name-summon") {
 		t.Errorf("doctor reports name summon cannot run:\n%s", doctor)
+	}
+	if strings.Contains(doctor, "voice front end is off") || strings.Contains(doctor, "voice_frontend=off") {
+		t.Errorf("echo cancellation is off as loaded:\n%s", doctor)
 	}
 
 	// Nothing of Nora's lands in obey-voice's directories.
