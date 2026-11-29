@@ -1,46 +1,96 @@
 package main
 
 import (
-	"embed"
+	"context"
+	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent"
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
 )
 
-// Prompt documents, laid out the way obey-voice reads a prompts directory:
-// prompts/<kind>/<name>.yaml.
-//
-//go:embed prompts
-var promptFiles embed.FS
+// Nora's own test commands. Everything else is the application's.
+func isTool(name string) bool {
+	return name == "listen" || name == "say" || name == "voices"
+}
 
-// settings are what the command line can change.
-type settings struct {
-	name    string
-	aliases []string
-	model   string
+// toolSettings are what the test commands' flags can change.
+type toolSettings struct {
 	// voice is a Phonon voice name. Which of Phonon's two packs it comes
 	// from follows from the name: see needsFullCatalog.
 	voice string
-	// speechDevice is where obey-voice's own Phonon server runs on Linux:
-	// cpu, vulkan or cuda. Empty lets obey-voice choose, and it chooses cuda
-	// whenever an NVIDIA device exists, which then needs the CUDA toolkit to
-	// build. Phonon is small enough that cpu is a safe answer.
+	// device is the microphone, by name. Empty is the system's.
+	device string
+	// speechDevice is where the Phonon voice server runs on Linux: cpu,
+	// vulkan or cuda. Empty keeps Nora's default.
 	speechDevice string
-	device       string
-	// wake is how long the gate stays open after the name is heard live.
-	// Zero turns the wake window off: the name then only gives the cue.
-	wake time.Duration
-	// followUp is how long after a reply an answer needs no name.
-	followUp time.Duration
-	// frontend is the echo canceller: see pickFrontend.
-	frontend string
+}
+
+func runTool(ctx context.Context, name string, args []string) error {
+	s := toolSettings{voice: defaultVoice}
+	flags := flag.NewFlagSet("nora "+name, flag.ContinueOnError)
+	flags.StringVar(&s.voice, "voice", s.voice, "Phonon voice name, for example Annika or Harper")
+	flags.StringVar(&s.device, "device", "", "microphone name (default: the system's)")
+	flags.StringVar(&s.speechDevice, "speech-device", "", "Linux only: run the voice on cpu, vulkan or cuda (default: cpu)")
+	bell := flags.Bool("bell", false, "with listen: ring the terminal bell when the name is heard")
+	duration := flags.Duration("for", 0, "with listen: stop after this long (default: until Ctrl-C)")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	cfg := toolConfig(s)
+	switch name {
+	case "voices":
+		printVoices(os.Stdout)
+		return nil
+	case "say":
+		text := strings.TrimSpace(strings.Join(flags.Args(), " "))
+		if text == "" {
+			text = "Hello, I'm " + cfg.AgentName + ". Say my name, then what you want."
+		}
+		return say(ctx, os.Stdout, cfg, text)
+	default: // listen
+		if *duration > 0 {
+			var cancel context.CancelFunc
+			ctx, cancel = context.WithTimeout(ctx, *duration)
+			defer cancel()
+		}
+		return listen(ctx, os.Stdout, listenOptions{
+			modelDir: keywordModelDir(cfg), names: append([]string{cfg.AgentName}, cfg.NameSummonAliases...),
+			device: s.device, bell: *bell, frontend: cfg,
+		})
+	}
+}
+
+// toolConfig is Nora's settings for the test commands: the product's defaults
+// with the user's own config over them, and then the flags. It is read the
+// way the application reads it, so a test command and a conversation use the
+// same microphone, models and voice.
+func toolConfig(s toolSettings) *config.Config {
+	cfg, err := config.LoadWithoutHooks()
+	if err != nil {
+		// A config file that does not load must not stop a microphone test.
+		cfg = config.Defaults()
+	}
+	// The persona's profile is applied by the application, not by this load.
+	cfg.TTSProvider = config.OpenAISpeechProviderName
+	cfg.OpenAISpeechVoice = s.voice
+	cfg.OpenAISpeechMultilingual = needsFullCatalog(s.voice)
+	if s.speechDevice != "" {
+		cfg.OpenAISpeechBackend = s.speechDevice
+	}
+	if s.device != "" {
+		cfg.InputDevice = s.device
+	}
+	return cfg
+}
+
+// keywordModelDir is where obey-voice installs the keyword model.
+func keywordModelDir(cfg *config.Config) string {
+	return filepath.Join(config.ModelsDirFrom(cfg), config.AcousticNameModelDir)
 }
 
 // defaultVoice is Annika, from Phonon's multilingual pack (Lance's choice,
@@ -80,137 +130,6 @@ func needsFullCatalog(voice string) bool {
 	return true
 }
 
-// pickFrontend chooses the echo canceller. WebRTC's is the better one, but
-// obey-voice only has it in a binary built with -tags apm against the
-// webrtc-audio-processing library. A plain `go build` gets obey-voice's own
-// (nlms), which needs nothing installed.
-func pickFrontend(base *config.Config) string {
-	probe := base.Clone()
-	probe.VoiceFrontend = config.VoiceFrontendWebRTC
-	frontend, err := voiceagent.NewVoiceFrontend(probe)
-	if err != nil {
-		return config.VoiceFrontendNLMS
-	}
-	if frontend != nil {
-		_ = frontend.Close()
-	}
-	return config.VoiceFrontendWebRTC
-}
-
-func defaultSettings() settings {
-	return settings{name: "Nora", aliases: []string{"Norah"}, voice: defaultVoice, wake: 8 * time.Second, followUp: 10 * time.Second,
-		frontend: config.VoiceFrontendNLMS}
-}
-
-// noraConfig builds Nora's settings. It starts from obey-voice's built-in
-// defaults, so nothing in the machine's obey-voice config changes how Nora
-// behaves. From the machine it takes only where things are: the models
-// directory, the Ollama host, and the model and microphone when the command
-// line names none.
-func noraConfig(machine *config.Config, s settings) (*config.Config, error) {
-	cfg := config.Defaults()
-	cfg.ModelsDir = machine.ModelsDir
-	cfg.OllamaHost = machine.OllamaHost
-	cfg.OllamaModel = machine.OllamaModel
-	cfg.InputDevice = machine.InputDevice
-
-	cfg.AgentName = s.name
-	cfg.Persona = "nora"
-	cfg.ActivePersona = ""
-	cfg.NameSummonEnabled = true
-	cfg.NameSummonAliases = s.aliases
-	cfg.AcousticNameEnabled = true
-
-	// Name summon needs echo cancellation, or Nora hears its own voice say
-	// its name. Barge-in lets speech over a reply interrupt it.
-	cfg.VoiceFrontend = s.frontend
-	cfg.BargeInEnabled = true
-
-	// Recognition, the model and speech are separate and local.
-	cfg.STTProvider = config.STTProviderParakeet
-	cfg.STTMode = ""
-	cfg.BrainProvider = "ollama"
-	// Speech is Phonon, through obey-voice's openai-speech provider: served
-	// by Ollama on macOS and by obey-voice's own Phonon runtime on Linux.
-	// There is no second voice to fall back to, so a reply waits for Phonon.
-	cfg.TTSProvider = config.OpenAISpeechProviderName
-	cfg.TTSFallbackProvider = "disabled"
-	cfg.OpenAISpeechVoice = s.voice
-	cfg.OpenAISpeechMultilingual = needsFullCatalog(s.voice)
-	if s.speechDevice != "" {
-		cfg.OpenAISpeechBackend = s.speechDevice
-	}
-
-	// Nora only talks. With a wake window the room can reach the model, so
-	// the model must not be able to reach the machine.
-	cfg.VoiceToolsEnabled = false
-	cfg.VoiceWorkEnabled = false
-	cfg.VoiceWorkers = nil
-	cfg.GroupParticipationEnabled = false
-	cfg.BackchannelEnabled = false
-	// Skills are instructions obey-voice splices into a request when the
-	// user's words match one, tools or no tools. Nora has none of its own and
-	// must not pick up the machine's, nor ask Ollama to embed a catalog.
-	cfg.SkillsEnabled = false
-	cfg.OllamaEmbeddingModel = ""
-
-	if s.model != "" {
-		cfg.OllamaModel = s.model
-	}
-	if s.device != "" {
-		cfg.InputDevice = s.device
-	}
-	if strings.TrimSpace(cfg.OllamaModel) == "" {
-		return nil, fmt.Errorf("no model: pass -model with an Ollama model that is installed (see `ollama list`)")
-	}
-	return cfg, nil
-}
-
-// noraOptions are the library switches that go with noraConfig.
-func noraOptions(cfg *config.Config, s settings, promptsDir string) voiceagent.Options {
-	return voiceagent.Options{
-		Config:             cfg,
-		PromptsDir:         promptsDir,
-		NameSummonLive:     true,
-		NameSummonWake:     s.wake,
-		NameSummonFollowUp: s.followUp,
-	}
-}
-
-// writePrompts puts Nora's prompt documents where obey-voice can read them
-// and returns that directory. They are rewritten on every start, so an old
-// copy never outlives the binary it came with.
-func writePrompts() (string, error) {
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
-	}
-	return writePromptsTo(filepath.Join(cache, "nora", "prompts"))
-}
-
-func writePromptsTo(dir string) (string, error) {
-	err := fs.WalkDir(promptFiles, "prompts", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		target := filepath.Join(dir, filepath.FromSlash(strings.TrimPrefix(path, "prompts")))
-		if entry.IsDir() {
-			return os.MkdirAll(target, 0o755)
-		}
-		data, err := promptFiles.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		return os.WriteFile(target, data, 0o644)
-	})
-	return dir, err
-}
-
-// keywordModelDir is where obey-voice installs the keyword model.
-func keywordModelDir(cfg *config.Config) string {
-	return filepath.Join(config.ModelsDirFrom(cfg), config.AcousticNameModelDir)
-}
-
 // printVoices lists what -voice accepts.
 func printVoices(out io.Writer) {
 	fmt.Fprintln(out, "English pack (installs anywhere, Apache 2.0):")
@@ -221,6 +140,17 @@ func printVoices(out io.Writer) {
 	fmt.Fprintf(out, "  %s (default), a German voice, and any other name from Gradium's Phonon catalog.\n", defaultVoice)
 	fmt.Fprintln(out, "  On macOS Ollama serves this pack. On Linux it needs access approved at")
 	fmt.Fprintln(out, "  https://huggingface.co/gradium/phonon-40m-multilingual and `hf auth login`.")
-	fmt.Fprintf(out, "\nChoose one with -voice, for setup as well:  nora setup -voice %s   nora -voice %s -model ...\n", englishDefaultVoice, englishDefaultVoice)
-	fmt.Fprintln(out, "Hear one:  nora say -voice Zoey \"Hello there\"")
+	fmt.Fprintf(out, "\nHear one:  nora say -voice Zoey \"Hello there\"\n")
+	fmt.Fprintf(out, "Use one:   nora persona edit nora, or `nora config set openai_speech_voice %s`\n", englishDefaultVoice)
 }
+
+// voiceLabel names the voice and, when it matters, the pack it comes from.
+func voiceLabel(cfg *config.Config) string {
+	if cfg.OpenAISpeechMultilingual {
+		return cfg.OpenAISpeechVoice + " (multilingual pack, noncommercial licence)"
+	}
+	return cfg.OpenAISpeechVoice
+}
+
+// clock prints the time of day events are stamped with.
+func clock(t time.Time) string { return t.Format("15:04:05.0") }

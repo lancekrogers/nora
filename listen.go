@@ -23,13 +23,6 @@ type listenOptions struct {
 	frontend *config.Config
 }
 
-// listenFrontend is the part of Nora's settings that shapes microphone audio.
-func listenFrontend(base *config.Config, frontend string) *config.Config {
-	cfg := base.Clone()
-	cfg.VoiceFrontend = frontend
-	return cfg
-}
-
 // nameWriter is the part of kws.Listener that listen uses.
 type nameWriter interface {
 	Write(samples []float32) ([]kws.Hit, error)
@@ -63,7 +56,7 @@ func listen(ctx context.Context, out io.Writer, opts listenOptions) error {
 	}
 	listener, err := kws.NewListener(opts.modelDir, names)
 	if err != nil {
-		return fmt.Errorf("%w (run `nora setup`)", err)
+		return fmt.Errorf("%w (run `nora models ensure --stt`)", err)
 	}
 	defer listener.Close()
 

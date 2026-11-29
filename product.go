@@ -1,0 +1,78 @@
+package main
+
+import (
+	"embed"
+	"io/fs"
+
+	"github.com/Obedience-Corp/obey-voice/pkg/voiceapp"
+)
+
+//go:embed personas/*.yaml prompts/*.yaml
+var productFiles embed.FS
+
+// replyModels are the Ollama models Nora is set up for, best first. The first
+// is the one a new install uses.
+//
+// TODO(lance): this list is a placeholder. It holds the one model Nora has
+// been run against. Nora is meant to offer only models known to work well
+// with it, and which those are has not been decided.
+var replyModels = []string{"lfm3:latest"}
+
+// nora is everything that makes the obey-voice application Nora: its name,
+// its one persona, and the settings a person would otherwise have to choose.
+func nora() voiceapp.Product {
+	personas, err := fs.Sub(productFiles, "personas")
+	if err != nil {
+		panic(err)
+	}
+	prompts, err := fs.Sub(productFiles, "prompts")
+	if err != nil {
+		panic(err)
+	}
+	return voiceapp.Product{
+		Name:    "Nora",
+		Slug:    "nora",
+		Command: "nora",
+		Tagline: "a voice assistant that answers to its name",
+
+		// One assistant. None of obey-voice's personas are offered.
+		Personas:       personas,
+		DefaultPersona: "nora",
+		Prompts:        prompts,
+
+		// Just the chat: no launcher, and a handful of commands.
+		ChatOnly:     true,
+		ChatCommands: []string{"/clear", "/mute", "/unmute", "/copy", "/image"},
+
+		// Chosen for the user. Each can still be changed with `nora config`.
+		Defaults: map[string]any{
+			"ollama_model": replyModels[0],
+
+			// It answers to its name. The keyword model catches the name
+			// when the recogniser misspells it.
+			"name_summon_enabled":   true,
+			"name_summon_aliases":   []string{"Norah"},
+			"acoustic_name_enabled": true,
+			"stt_provider":          "parakeet",
+
+			// Echo cancellation, so it does not hear its own voice say its
+			// name, and so speaking over a reply interrupts it. This is the
+			// canceller every build has; the WebRTC one needs a special build.
+			"voice_frontend":   "nlms",
+			"barge_in_enabled": true,
+
+			// The voice is Phonon's Annika, set on the persona. It is in the
+			// multilingual pack. The voice server runs on the CPU: obey-voice
+			// would pick CUDA on any machine with an NVIDIA card, which needs
+			// the CUDA toolkit to build, and Phonon is small enough not to
+			// need a GPU. With no second engine to fall back to, a reply
+			// waits for Phonon.
+			"openai_speech_multilingual": true,
+			"openai_speech_backend":      "cpu",
+			"voice_fallback_provider":    "disabled",
+
+			// obey-voice's built-in skill explains how to configure obey-voice.
+			"skills_enabled": false,
+		},
+	}
+}

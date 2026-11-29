@@ -1,9 +1,9 @@
 # Run Nora. Every recipe builds bin/nora first.
 #
-# NORA_FLAGS holds flags every command should get on this machine, for example
-# in .env:
+# NORA_FLAGS holds flags the test commands (say, listen) should get on this
+# machine, for example in .env:
 #
-#   NORA_FLAGS="-speech-device cpu -voice Zoey"
+#   NORA_FLAGS="-voice Zoey"
 #
 # Anything after the recipe name is passed to nora as well:
 #
@@ -23,10 +23,25 @@ default:
 build:
     @go build -o {{binary}} .
 
-# Download the speech models and the voice
+# Talk to Nora: opens the chat
 [no-cd]
-setup *ARGS: build
-    {{binary}} setup {{flags}} {{ARGS}}
+chat *ARGS: build
+    {{binary}} {{ARGS}}
+
+# Type to Nora instead of speaking (replies are still spoken)
+[no-cd]
+text *ARGS: build
+    {{binary}} --text {{ARGS}}
+
+# Download the speech models and the voice now, not on the first chat
+[no-cd]
+setup: build
+    {{binary}} models ensure
+
+# What is installed, and what is missing
+[no-cd]
+doctor: build
+    {{binary}} doctor
 
 # Speak a line in Nora's voice: no microphone, no model
 [no-cd]
@@ -37,11 +52,6 @@ say *TEXT: build
 [no-cd]
 listen *ARGS: build
     {{binary}} listen {{flags}} {{ARGS}}
-
-# Talk to Nora; MODEL is an installed Ollama model
-[no-cd]
-talk MODEL *ARGS: build
-    {{binary}} -model {{MODEL}} {{flags}} {{ARGS}}
 
 # List the voices Nora can speak with
 [no-cd]

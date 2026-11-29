@@ -1,0 +1,11 @@
+schema: obey-voice.persona.v1
+id: nora
+display_name: Nora
+aliases:
+    - Norah
+builtin: true
+tts:
+    provider: openai-speech
+    voice: Annika
+prompts:
+    persona: nora

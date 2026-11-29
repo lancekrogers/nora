@@ -37,7 +37,7 @@ func say(ctx context.Context, out io.Writer, cfg *config.Config, text string) er
 		Logf: func(format string, args ...any) { fmt.Fprintf(out, "  "+format+"\n", args...) },
 	})
 	if err != nil {
-		return fmt.Errorf("%w (for a missing voice, run `nora setup`)", err)
+		return fmt.Errorf("%w (for a missing voice, run `nora models ensure --tts`)", err)
 	}
 	defer cleanup()
 	started := time.Now()

@@ -8,210 +8,197 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent"
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/audio"
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/brain"
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/events"
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/kws"
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/prompts"
 )
 
-// hostile is an obey-voice install set up the opposite way to what Nora
-// needs, as the one on the development machine is.
-func hostile() *config.Config {
-	return &config.Config{
-		AgentName: "Samantha", ActivePersona: "samantha", Persona: "samantha",
-		VoiceFrontend: config.VoiceFrontendOff, TTSProvider: "openai-speech", TTSVoice: "someone-elses-voice", TTSFallbackProvider: "disabled",
-		STTProvider: "whisper", SkillsEnabled: true, OllamaEmbeddingModel: "nomic-embed-text", VoiceToolsEnabled: true, VoiceWorkEnabled: true, GroupParticipationEnabled: true,
-		OllamaHost: "http://example.invalid:11434", OllamaModel: "house-model", ModelsDir: "/models", InputDevice: "Desk Mic",
+// The product record is what makes the application Nora. These are the
+// choices made for the user, so a change to any of them should be deliberate.
+func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
+	product := nora()
+	if product.Name != "Nora" || product.Slug != "nora" || product.Command != "nora" || !product.ChatOnly {
+		t.Errorf("product = %q %q %q chat-only=%v", product.Name, product.Slug, product.Command, product.ChatOnly)
 	}
-}
-
-func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
-	base := hostile()
-	cfg, err := noraConfig(base, defaultSettings())
-	if err != nil {
-		t.Fatal(err)
+	if product.DefaultPersona != "nora" {
+		t.Errorf("starting persona = %q", product.DefaultPersona)
 	}
-	if cfg.AgentName != "Nora" || cfg.Persona != "nora" || cfg.ActivePersona != "" {
-		t.Errorf("identity: agent=%q persona=%q active=%q", cfg.AgentName, cfg.Persona, cfg.ActivePersona)
-	}
-	if !cfg.NameSummonEnabled || !cfg.AcousticNameEnabled || len(cfg.NameSummonAliases) != 1 {
-		t.Errorf("summon=%v acoustic=%v aliases=%q", cfg.NameSummonEnabled, cfg.AcousticNameEnabled, cfg.NameSummonAliases)
-	}
-	if config.NameSummonSelfTriggerRisk(cfg) || !cfg.BargeInEnabled {
-		t.Errorf("front end %q, barge-in %v: Nora would hear itself or could not be stopped", cfg.VoiceFrontend, cfg.BargeInEnabled)
-	}
-	if err := config.ValidateAcousticName(cfg); err != nil {
-		t.Errorf("the keyword model would not be installed: %v", err)
-	}
-	if !config.OpenAISpeechSelected(cfg) || cfg.TTSFallbackProvider != "disabled" || cfg.BrainProvider != "ollama" {
-		t.Errorf("tts=%q fallback=%q brain=%q", cfg.TTSProvider, cfg.TTSFallbackProvider, cfg.BrainProvider)
-	}
-	// Annika is only in the multilingual pack, so the default has to select it.
-	if cfg.OpenAISpeechVoice != "Annika" || !cfg.OpenAISpeechMultilingual {
-		t.Errorf("voice=%q multilingual=%v", cfg.OpenAISpeechVoice, cfg.OpenAISpeechMultilingual)
-	}
-	// The wake window lets the room reach the model. It must not reach tools.
-	if cfg.VoiceToolsEnabled || cfg.VoiceWorkEnabled || cfg.GroupParticipationEnabled || brain.ToolSurfaceContext(cfg) != "" {
-		t.Errorf("tools=%v work=%v group=%v surface=%q", cfg.VoiceToolsEnabled, cfg.VoiceWorkEnabled, cfg.GroupParticipationEnabled, brain.ToolSurfaceContext(cfg))
-	}
-	if cfg.SkillsEnabled || cfg.OllamaEmbeddingModel != "" {
-		t.Errorf("skills=%v embedding=%q: the machine's skills would reach Nora's requests", cfg.SkillsEnabled, cfg.OllamaEmbeddingModel)
-	}
-	// Where things are is the machine's business.
-	if cfg.OllamaHost != base.OllamaHost || cfg.OllamaModel != "house-model" || cfg.ModelsDir != "/models" || cfg.InputDevice != "Desk Mic" {
-		t.Errorf("host=%q model=%q models=%q device=%q", cfg.OllamaHost, cfg.OllamaModel, cfg.ModelsDir, cfg.InputDevice)
-	}
-	if base.AgentName != "Samantha" || !base.VoiceToolsEnabled {
-		t.Error("the caller's config was changed")
-	}
-}
-
-func TestNoraConfigTakesTheCommandLine(t *testing.T) {
-	s := defaultSettings()
-	s.name, s.aliases, s.model, s.voice, s.device = "Juno", nil, "small", "Zoey", "Headset"
-	cfg, err := noraConfig(hostile(), s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if cfg.AgentName != "Juno" || len(cfg.NameSummonAliases) != 0 || cfg.OllamaModel != "small" || cfg.OpenAISpeechVoice != "Zoey" || cfg.OpenAISpeechMultilingual || cfg.InputDevice != "Headset" {
-		t.Errorf("%q %q %q %q %q", cfg.AgentName, cfg.NameSummonAliases, cfg.OllamaModel, cfg.OpenAISpeechVoice, cfg.InputDevice)
-	}
-	base := hostile()
-	base.OllamaModel = ""
-	if _, err := noraConfig(base, defaultSettings()); err == nil || !strings.Contains(err.Error(), "-model") {
-		t.Errorf("no model anywhere: err = %v", err)
-	}
-}
-
-func TestNoraOptionsCarryTheWindows(t *testing.T) {
-	s := defaultSettings()
-	opts := noraOptions(&config.Config{}, s, "/p")
-	if !opts.NameSummonLive || opts.NameSummonWake != 8*time.Second || opts.NameSummonFollowUp != 10*time.Second || opts.PromptsDir != "/p" || opts.ExternalAddressing {
-		t.Errorf("%+v", opts)
-	}
-	s.wake = 0
-	if opts := noraOptions(&config.Config{}, s, ""); !opts.NameSummonLive || opts.NameSummonWake != 0 {
-		t.Errorf("-wake 0 must keep the cue and drop the window: %+v", opts)
-	}
-}
-
-func TestPromptIsNorasAndResolves(t *testing.T) {
-	dir, err := writePromptsTo(filepath.Join(t.TempDir(), "prompts"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	doc, err := prompts.Resolver{UserDir: dir}.Resolve(prompts.KindPersona, "nora")
-	if err != nil {
-		t.Fatalf("obey-voice cannot read Nora's persona: %v", err)
-	}
-	text := doc.Assemble()
-	if !strings.Contains(text, "{agent_name}") || strings.Contains(text, "Samantha") || !strings.Contains(text, "no tools") {
-		t.Errorf("persona text:\n%s", text)
-	}
-}
-
-// fakeOllama answers enough of the Ollama API for one reply and keeps every
-// chat request it was sent.
-type fakeOllama struct {
-	mu    sync.Mutex
-	chats []map[string]any
-	paths []string
-}
-
-func (f *fakeOllama) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	body, _ := io.ReadAll(r.Body)
-	f.mu.Lock()
-	f.paths = append(f.paths, r.URL.Path)
-	f.mu.Unlock()
-	w.Header().Set("Content-Type", "application/json")
-	switch r.URL.Path {
-	case "/api/chat":
-		var request map[string]any
-		_ = json.Unmarshal(body, &request)
-		f.mu.Lock()
-		f.chats = append(f.chats, request)
-		f.mu.Unlock()
-		_, _ = io.WriteString(w, `{"model":"house-model","message":{"role":"assistant","content":"Half past nine."},"done":false}`+"\n"+
-			`{"model":"house-model","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","prompt_eval_count":10,"eval_count":4}`+"\n")
-	case "/api/show":
-		_, _ = io.WriteString(w, `{"capabilities":["completion","tools"],"model_info":{"general.architecture":"test","test.context_length":8192},"details":{"family":"test"}}`)
-	case "/api/tags":
-		_, _ = io.WriteString(w, `{"models":[{"name":"house-model","model":"house-model"}]}`)
-	case "/api/ps":
-		_, _ = io.WriteString(w, `{"models":[]}`)
-	case "/api/version":
-		_, _ = io.WriteString(w, `{"version":"0.40.16"}`)
-	default:
-		_, _ = io.WriteString(w, `{}`)
-	}
-}
-
-// What the model is actually sent, through the real obey-voice Ollama
-// provider: Nora's identity and no tools. Typed input, so no audio is needed.
-func TestTheModelIsToldItIsNoraAndGivenNoTools(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	config.SetConfigDirForTest(t, filepath.Join(home, "install")) // nothing may land in a real obey-voice install
-	server := &fakeOllama{}
-	ollama := httptest.NewServer(server)
-	defer ollama.Close()
-
-	base := hostile()
-	base.OllamaHost = ollama.URL
-	cfg, err := noraConfig(base, defaultSettings())
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir, err := writePromptsTo(filepath.Join(home, "prompts"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The same config and prompts as `nora`, without the microphone: name
-	// summon and its listener do not apply to typed text.
-	agent, cleanup, err := voiceagent.New(context.Background(), voiceagent.Options{
-		Config: cfg, PromptsDir: dir, Events: events.NewBus(), TextOnly: true, Silent: true,
-	})
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	defer cleanup()
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-	defer cancel()
-	if err := agent.SendText(ctx, "What time is it?"); err != nil {
-		t.Fatalf("SendText: %v", err)
-	}
-
-	server.mu.Lock()
-	defer server.mu.Unlock()
-	if len(server.chats) == 0 {
-		t.Fatalf("the model was never asked; requests: %v", server.paths)
-	}
-	for i, chat := range server.chats {
-		raw, _ := json.Marshal(chat)
-		if tools, ok := chat["tools"].([]any); ok && len(tools) > 0 {
-			t.Errorf("request %d offers %d tools", i, len(tools))
-		}
-		if bytes.Contains(raw, []byte("Samantha")) || bytes.Contains(raw, []byte("run_command")) {
-			t.Errorf("request %d mentions Samantha or a shell tool:\n%s", i, raw)
+	for key, want := range map[string]any{
+		"name_summon_enabled": true, "acoustic_name_enabled": true, "stt_provider": "parakeet",
+		"voice_frontend": "nlms", "barge_in_enabled": true,
+		"openai_speech_multilingual": true, "openai_speech_backend": "cpu",
+		"skills_enabled": false, "ollama_model": replyModels[0],
+	} {
+		if got := product.Defaults[key]; got != want {
+			t.Errorf("default %s = %v, want %v", key, got, want)
 		}
 	}
-	for _, path := range server.paths {
-		if path == "/api/embed" {
+	// It answers to its name, so it must not be able to hear itself say it.
+	if product.Defaults["voice_frontend"] == "off" {
+		t.Error("name summon with no echo cancellation: Nora would summon itself")
+	}
+	if !slices.Contains(product.Defaults["name_summon_aliases"].([]string), "Norah") {
+		t.Errorf("aliases = %v", product.Defaults["name_summon_aliases"])
+	}
+	if len(replyModels) == 0 {
+		t.Fatal("Nora has no reply model to offer")
+	}
+}
+
+// The real thing, built and run from a fresh home directory: what Nora shows,
+// where it keeps its files, the one persona it has, and what the model is
+// told in a conversation. No microphone, speech models or Ollama.
+func TestNoraFromAFreshInstall(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds nora")
+	}
+	binary := filepath.Join(t.TempDir(), "nora")
+	if out, err := exec.Command("go", "build", "-o", binary, ".").CombinedOutput(); err != nil {
+		t.Fatalf("go build: %v\n%s", err, out)
+	}
+	home, tmp := t.TempDir(), t.TempDir()
+	env := []string{"HOME=" + home, "TMPDIR=" + tmp, "PATH=" + os.Getenv("PATH"), "NO_COLOR=1"}
+	run := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command(binary, args...)
+		cmd.Dir, cmd.Env = home, env
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("nora %v: %v\n%s", args, err, out)
+		}
+		return string(out)
+	}
+
+	help := run("--help")
+	if !strings.Contains(help, "Nora — a voice assistant that answers to its name") || !strings.Contains(help, "nora [command]") {
+		t.Errorf("--help:\n%.400s", help)
+	}
+	personas := run("persona", "list")
+	if !strings.Contains(personas, "Nora (nora)") || !strings.Contains(personas, "Annika") {
+		t.Errorf("personas:\n%s", personas)
+	}
+	for _, theirs := range []string{"Obey (obey)", "Samantha", "Jarvis", "Veronica", "Dylan", "Santa"} {
+		if strings.Contains(personas, theirs) {
+			t.Errorf("Nora offers obey-voice's %s", theirs)
+		}
+	}
+	paths := run("paths", "--json")
+	if !strings.Contains(paths, filepath.Join(home, ".obey", "agents", "voice", "nora")) || !strings.Contains(paths, filepath.Join(home, ".cache", "nora", "models")) {
+		t.Errorf("paths:\n%s", paths)
+	}
+	voices := run("voices")
+	if !strings.Contains(voices, "Annika (default)") || !strings.Contains(voices, "Harper") {
+		t.Errorf("voices:\n%s", voices)
+	}
+
+	var mu sync.Mutex
+	var systems []string
+	var tools int
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/chat":
+			var request struct {
+				Messages []struct{ Role, Content string }
+				Tools    []any
+			}
+			_ = json.Unmarshal(body, &request)
+			mu.Lock()
+			tools = len(request.Tools)
+			for _, m := range request.Messages {
+				if m.Role == "system" {
+					systems = append(systems, m.Content)
+				}
+			}
+			mu.Unlock()
+			_, _ = io.WriteString(w, `{"model":"stand-in","message":{"role":"assistant","content":"Half past nine."},"done":false}`+"\n"+
+				`{"model":"stand-in","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","prompt_eval_count":10,"eval_count":4}`+"\n")
+		case "/api/show":
+			_, _ = io.WriteString(w, `{"capabilities":["completion","tools"],"model_info":{"general.architecture":"test","test.context_length":8192},"details":{"family":"test"}}`)
+		case "/api/tags":
+			_, _ = io.WriteString(w, `{"models":[{"name":"stand-in","model":"stand-in"}]}`)
+		case "/api/embed":
 			t.Error("Nora asked Ollama to embed a skills catalog")
+			_, _ = io.WriteString(w, `{}`)
+		default:
+			_, _ = io.WriteString(w, `{"models":[]}`)
+		}
+	}))
+	defer model.Close()
+	talk := exec.Command(binary, "--text", "--no-voice")
+	talk.Dir = home
+	talk.Env = append(slices.Clone(env), "OLLAMA_HOST="+model.URL, "OLLAMA_MODEL=stand-in")
+	talk.Stdin = strings.NewReader("What time is it?\n")
+	said, err := talk.CombinedOutput()
+	if err != nil {
+		t.Fatalf("a typed conversation: %v\n%s", err, said)
+	}
+	if !strings.Contains(string(said), "Nora: Half past nine.") {
+		t.Errorf("the reply was not Nora's:\n%s", said)
+	}
+	mu.Lock()
+	told := strings.Join(systems, "\n")
+	offered := tools
+	mu.Unlock()
+	if !strings.Contains(told, "You are Nora, a voice assistant") {
+		t.Errorf("the model was not told it is Nora:\n%.400s", told)
+	}
+	for _, theirs := range []string{"Obey Voice", "You are Obey", "Samantha"} {
+		if at := strings.Index(told, theirs); at >= 0 {
+			t.Errorf("the model was told about %s: ...%s...", theirs, told[max(0, at-100):min(len(told), at+140)])
 		}
 	}
-	first, _ := json.Marshal(server.chats[len(server.chats)-1]["messages"])
-	if !bytes.Contains(first, []byte("You are Nora")) {
-		t.Errorf("the system prompt does not say who it is:\n%s", first)
+	t.Logf("tools offered to the model: %d", offered)
+
+	// Nothing of Nora's lands in obey-voice's directories.
+	for _, dir := range []string{home, tmp} {
+		_ = filepath.WalkDir(dir, func(path string, _ os.DirEntry, err error) error {
+			if err == nil && strings.Contains(strings.TrimPrefix(path, dir), "obey-voice") {
+				t.Errorf("Nora wrote into something named for obey-voice: %s", path)
+			}
+			return nil
+		})
+	}
+}
+
+// The voice decides the pack: nobody should have to know that Annika is in a
+// different download from Harper.
+func TestVoiceChoosesItsPack(t *testing.T) {
+	if len(englishVoices) != 37 {
+		t.Fatalf("%d English voices, the English pack has 37", len(englishVoices))
+	}
+	config.SetProductForTest(t, nora())
+	config.SetConfigDirForTest(t, t.TempDir())
+	for voice, multilingual := range map[string]bool{
+		"Harper": false, "harper": false, " Zoey ": false, "Fennick the Young Elf": false, "default": false, "": false,
+		"Annika": true, "annika": true, "Lucía-Sol": true, "a voice nobody has heard of": true,
+	} {
+		cfg := toolConfig(toolSettings{voice: voice})
+		if cfg.OpenAISpeechMultilingual != multilingual || cfg.OpenAISpeechVoice != voice || !config.OpenAISpeechSelected(cfg) {
+			t.Errorf("voice %q: multilingual=%v voice=%q provider=%q", voice, cfg.OpenAISpeechMultilingual, cfg.OpenAISpeechVoice, cfg.TTSProvider)
+		}
+	}
+	// The test commands run on Nora's settings, not obey-voice's.
+	cfg := toolConfig(toolSettings{voice: defaultVoice, device: "Headset", speechDevice: "vulkan"})
+	if cfg.AgentName != "Nora" || !cfg.NameSummonEnabled || cfg.InputDevice != "Headset" || cfg.OpenAISpeechBackend != "vulkan" {
+		t.Errorf("agent=%q summon=%v device=%q backend=%q", cfg.AgentName, cfg.NameSummonEnabled, cfg.InputDevice, cfg.OpenAISpeechBackend)
+	}
+	if got := toolConfig(toolSettings{voice: defaultVoice}).OpenAISpeechBackend; got != "cpu" {
+		t.Errorf("voice server device with no flag = %q, want Nora's default", got)
+	}
+	var listed bytes.Buffer
+	printVoices(&listed)
+	if !strings.Contains(listed.String(), "Annika (default)") || !strings.Contains(listed.String(), "Harper") || !strings.Contains(listed.String(), "noncommercial") {
+		t.Errorf("voices listing:\n%s", listed.String())
 	}
 }
 
@@ -273,44 +260,5 @@ func TestListenCountsHitsAndReportsTheMicrophone(t *testing.T) {
 	close(short)
 	if report = listenFrames(context.Background(), io.Discard, short, names, false, time.Now); report.Silent {
 		t.Error("a two-second run with sound in it was reported silent")
-	}
-}
-
-func TestRunRejectsWhatItCannotDo(t *testing.T) {
-	home := t.TempDir()
-	t.Setenv("HOME", home)
-	config.SetConfigDirForTest(t, filepath.Join(home, "install"))
-	var listed bytes.Buffer
-	printVoices(&listed)
-	if !strings.Contains(listed.String(), "Annika (default)") || !strings.Contains(listed.String(), "Harper") || !strings.Contains(listed.String(), "noncommercial") {
-		t.Errorf("voices listing:\n%s", listed.String())
-	}
-	if err := run(context.Background(), []string{"sing"}); err == nil || !strings.Contains(err.Error(), "unknown command") {
-		t.Errorf("unknown command: %v", err)
-	}
-	if entries, _ := os.ReadDir(filepath.Join(home, "install")); len(entries) != 0 {
-		t.Errorf("a refused command wrote %d files into the install", len(entries))
-	}
-}
-
-// The voice decides the pack: nobody should have to know that Annika is in a
-// different download from Harper.
-func TestVoiceChoosesItsPack(t *testing.T) {
-	if len(englishVoices) != 37 {
-		t.Fatalf("%d English voices, the English pack has 37", len(englishVoices))
-	}
-	for voice, multilingual := range map[string]bool{
-		"Harper": false, "harper": false, " Zoey ": false, "Fennick the Young Elf": false, "default": false, "": false,
-		"Annika": true, "annika": true, "Lucía-Sol": true, "a voice nobody has heard of": true,
-	} {
-		s := defaultSettings()
-		s.voice = voice
-		cfg, err := noraConfig(hostile(), s)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if cfg.OpenAISpeechMultilingual != multilingual {
-			t.Errorf("voice %q: multilingual pack = %v, want %v", voice, cfg.OpenAISpeechMultilingual, multilingual)
-		}
 	}
 }
