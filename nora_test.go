@@ -28,6 +28,10 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 	if product.Name != "Nora" || product.Slug != "nora" || product.Command != "nora" || !product.ChatOnly {
 		t.Errorf("product = %q %q %q chat-only=%v", product.Name, product.Slug, product.Command, product.ChatOnly)
 	}
+	// The name is a wake word: she stays in the conversation for a while.
+	if product.StayAwake < 10*time.Second || product.StayAwake > time.Minute {
+		t.Errorf("stay-awake window = %s", product.StayAwake)
+	}
 	if product.DefaultPersona != "nora" {
 		t.Errorf("starting persona = %q", product.DefaultPersona)
 	}

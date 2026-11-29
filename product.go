@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"io/fs"
+	"time"
 
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceapp"
 )
@@ -17,6 +18,11 @@ var productFiles embed.FS
 // been run against. Nora is meant to offer only models known to work well
 // with it, and which those are has not been decided.
 var replyModels = []string{"lfm3:latest"}
+
+// stayAwake is how long Nora keeps listening without her name after she was
+// last addressed or last finished a reply. Long enough to think of a
+// follow-up; short enough that a room's talk is not answered for long.
+const stayAwake = 20 * time.Second
 
 // nora is everything that makes the obey-voice application Nora: its name,
 // its one persona, and the settings a person would otherwise have to choose.
@@ -45,6 +51,11 @@ func nora() voiceapp.Product {
 		// wrong. (Nora's own test commands, listen, say and voices, are
 		// handled in main before the application starts.)
 		Commands: []string{"continue", "resume", "sessions", "config", "persona", "models", "doctor", "paths"},
+
+		// Her name is a wake word, not a password. Say it to get her
+		// attention, then just talk; she stays in the conversation while it
+		// is going and goes back to waiting after this much quiet.
+		StayAwake: stayAwake,
 
 		// Just the chat: no launcher, and a handful of commands.
 		ChatOnly:     true,

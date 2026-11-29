@@ -49,7 +49,8 @@ What is still missing before it is a product:
 - **A short settings screen of its own.** `/settings` is left out for now, because obey-voice's settings screen offers far more than Nora should. Settings can be changed with `nora config`.
 - **A chosen list of models.** Nora uses `lfm3:latest` because that is what it has been run against. Which models it should offer is undecided, and it does not fetch the model for you.
 - **Its own colours and logo in the chat.**
-- **The live wake word.** The chat decides from the transcript whether you addressed Nora. The cue the moment the name is heard, and "Nora" ... pause ... request, are built in obey-voice but not yet wired into its chat.
+- **A sign of whether she is awake.** The chat does not show it; you find out she is asleep when something is ignored.
+- **The live keyword listener.** Waking depends on the recogniser transcribing "Nora" correctly. obey-voice has a keyword model that reacts to the name itself the moment it is spoken, but it is not yet wired into the chat.
 - **Leftover obey-voice wording.** Some messages still say "Obey Voice" or suggest an `obey-voice` command. `nora --help` does not list Nora's own test commands (`listen`, `say`, `voices`).
 
 ## Get started
@@ -82,11 +83,17 @@ The built-in one also suppresses noise hard: on the development machine a quiet 
 
 ## Talking to it
 
+Her name is a wake word. Asleep, Nora ignores everything except her name. Once you have her attention you just talk, and she goes back to waiting when the conversation goes quiet.
+
 | You say | What happens |
 |---|---|
-| "Nora, what time is it" | Answered: the name and the request came together. |
-| Anything not addressed to Nora | Noted in the chat and ignored. |
-| Something while Nora is speaking | Meant to interrupt it (barge-in is on). Not tried yet. |
+| "Nora, what time is it" | She wakes and answers. |
+| "Nora" | She wakes and waits for the request. The name alone is not sent to the model. |
+| "and tomorrow?" right after an answer | Answered, no name needed. Each exchange keeps her awake. |
+| Something while she is speaking | Meant to interrupt her (barge-in is on), no name needed. Not tried yet. |
+| Anything, 20 seconds after her last reply | Ignored, with a line in the chat saying so, until she hears her name again. |
+
+While she is awake she answers whatever she hears, whoever says it. The 20 seconds of quiet is what limits that.
 
 In the chat, `/help` lists the commands: `/clear`, `/compact`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
 
