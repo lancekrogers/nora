@@ -173,6 +173,14 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	}
 	t.Logf("tools offered to the model: %d", offered)
 
+	// The settings as the application loads them, not as `config get` prints
+	// them: the loader once turned Nora's echo cancellation off behind a
+	// default that still read "nlms", and name summon was then refused.
+	doctor := run("doctor")
+	if strings.Contains(doctor, "voice front end is off") || strings.Contains(doctor, "name_summon_enabled needs") {
+		t.Errorf("doctor reports name summon cannot run:\n%s", doctor)
+	}
+
 	// Nothing of Nora's lands in obey-voice's directories.
 	for _, dir := range []string{home, tmp} {
 		_ = filepath.WalkDir(dir, func(path string, _ os.DirEntry, err error) error {

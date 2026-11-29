@@ -95,7 +95,19 @@ Her name is a wake word. Asleep, Nora ignores everything except her name. Once y
 
 While she is awake she answers whatever she hears, whoever says it. The 20 seconds of quiet is what limits that.
 
-In the chat, `/help` lists the commands: `/clear`, `/compact`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
+In the chat, `/help` lists the commands: `/sessions`, `/clear`, `/compact`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
+
+`/sessions` saves the conversation you are in and shows the earlier ones. Enter continues the one you pick, `v` reads it, `d` deletes it, and Esc takes you back to where you were. From the command line, `nora continue` picks up the most recent conversation and `nora sessions list` shows them all.
+
+### With no window open
+
+```sh
+./nora --no-tui       # or: just voice background
+```
+
+Nora runs with no chat on screen, the way a home assistant does: she says what she answers to, then waits for her name. Leave it running in a terminal and talk to her from across the room. Ctrl-C stops her.
+
+This is a first version, started by hand. Three things it does not do yet: start at login; step aside when you open the chat (close one before starting the other, or both will use the microphone); and listen cheaply. The speech recogniser still runs on everything the microphone hears, so it is not something to leave on all day.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 

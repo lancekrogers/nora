@@ -28,6 +28,11 @@ build:
 chat *ARGS: build
     {{binary}} {{ARGS}}
 
+# Nora with no window: she answers to her name until you stop her with Ctrl-C
+[no-cd]
+background *ARGS: build
+    {{binary}} --no-tui {{ARGS}}
+
 # Type to Nora instead of speaking (replies are still spoken)
 [no-cd]
 text *ARGS: build
