@@ -93,6 +93,11 @@ func noraConfig(base *config.Config, s settings) (*config.Config, error) {
 	cfg.VoiceWorkers = nil
 	cfg.GroupParticipationEnabled = false
 	cfg.BackchannelEnabled = false
+	// Skills are instructions obey-voice splices into a request when the
+	// user's words match one, tools or no tools. Nora has none of its own and
+	// must not pick up the machine's, nor ask Ollama to embed a catalog.
+	cfg.SkillsEnabled = false
+	cfg.OllamaEmbeddingModel = ""
 
 	if s.model != "" {
 		cfg.OllamaModel = s.model

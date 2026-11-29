@@ -29,7 +29,7 @@ func hostile() *config.Config {
 	return &config.Config{
 		AgentName: "Samantha", ActivePersona: "samantha", Persona: "samantha",
 		VoiceFrontend: config.VoiceFrontendOff, TTSProvider: "openai-speech", TTSVoice: "someone-elses-voice", TTSFallbackProvider: "disabled",
-		STTProvider: "whisper", VoiceToolsEnabled: true, VoiceWorkEnabled: true, GroupParticipationEnabled: true,
+		STTProvider: "whisper", SkillsEnabled: true, OllamaEmbeddingModel: "nomic-embed-text", VoiceToolsEnabled: true, VoiceWorkEnabled: true, GroupParticipationEnabled: true,
 		OllamaHost: "http://example.invalid:11434", OllamaModel: "house-model", ModelsDir: "/models", InputDevice: "Desk Mic",
 	}
 }
@@ -58,6 +58,9 @@ func TestNoraConfigSetsWhatNameSummonNeeds(t *testing.T) {
 	// The wake window lets the room reach the model. It must not reach tools.
 	if cfg.VoiceToolsEnabled || cfg.VoiceWorkEnabled || cfg.GroupParticipationEnabled || brain.ToolSurfaceContext(cfg) != "" {
 		t.Errorf("tools=%v work=%v group=%v surface=%q", cfg.VoiceToolsEnabled, cfg.VoiceWorkEnabled, cfg.GroupParticipationEnabled, brain.ToolSurfaceContext(cfg))
+	}
+	if cfg.SkillsEnabled || cfg.OllamaEmbeddingModel != "" {
+		t.Errorf("skills=%v embedding=%q: the machine's skills would reach Nora's requests", cfg.SkillsEnabled, cfg.OllamaEmbeddingModel)
 	}
 	// Where things are is the machine's business.
 	if cfg.OllamaHost != base.OllamaHost || cfg.OllamaModel != "house-model" || cfg.ModelsDir != "/models" || cfg.InputDevice != "Desk Mic" {
@@ -198,6 +201,11 @@ func TestTheModelIsToldItIsNoraAndGivenNoTools(t *testing.T) {
 		}
 		if bytes.Contains(raw, []byte("Samantha")) || bytes.Contains(raw, []byte("run_command")) {
 			t.Errorf("request %d mentions Samantha or a shell tool:\n%s", i, raw)
+		}
+	}
+	for _, path := range server.paths {
+		if path == "/api/embed" {
+			t.Error("Nora asked Ollama to embed a skills catalog")
 		}
 	}
 	first, _ := json.Marshal(server.chats[len(server.chats)-1]["messages"])

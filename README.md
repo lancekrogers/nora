@@ -21,7 +21,7 @@ go build -o nora .
 
 `setup` downloads voice detection, the Parakeet recogniser, the keyword model and the Kokoro voice into obey-voice's models directory. Models already installed by obey-voice are reused. Hearing is installed first, so `nora listen` works even if the voice download fails.
 
-**The voice download fails today.** The Kokoro archive was republished upstream on 2026-10-26 and obey-voice still pins the checksum of the older file, so a fresh install stops with "checksum mismatch". This needs a fix in obey-voice. A machine where obey-voice installed Kokoro before that date is unaffected. If you put the Kokoro files in the models directory yourself, start Nora with `-unchecked`.
+**The voice download fails today.** The Kokoro archive was republished upstream on 2026-10-26 and obey-voice still pins the checksum of the older file, so a fresh install stops with "checksum mismatch". The fix is obey-voice pull request 503; once it merges, `go get github.com/Obedience-Corp/obey-voice@main` here picks it up. A machine where obey-voice installed Kokoro before that date is unaffected. If you put the Kokoro files in the models directory yourself, start Nora with `-unchecked`.
 
 **Echo cancellation.** A plain `go build` uses obey-voice's built-in canceller (`nlms`). obey-voice's better one (WebRTC) is only in a binary built with `-tags apm` against the `webrtc-audio-processing` library; see `scripts/build-webrtc-apm.sh` in obey-voice. Nora uses WebRTC when it was built that way and says which it is using at startup. The built-in one also suppresses noise hard: on the development machine a quiet room read -77 dBFS through it against -54 dBFS raw. Whether that costs the keyword model any hits is not known.
 
@@ -93,7 +93,7 @@ Things found while building this that belong in obey-voice:
 - The WebRTC canceller needs a build tag and a system library, which a program that just imports obey-voice does not get.
 - There is no defaults-only config and no way to move the install directory.
 - A prompts directory must be laid out as `<kind>/<name>.yaml`; the embed example does not show one.
-- At startup it tries to embed a skills catalog with `nomic-embed-text` even with tools off, and logs that it could not.
+- Skills (instructions obey-voice adds to a request when the user's words match one) are on by default and independent of the tools switch, so an embedding program picks up the machine's skills unless it sets `SkillsEnabled` to false. Nora now does.
 
 Design notes are in the campaign under `workflow/design/nora-voice-agent` (WI-e93110).
 
