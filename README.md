@@ -107,7 +107,9 @@ In the chat, `/help` lists the commands: `/sessions`, `/clear`, `/compact`, `/mu
 
 Nora runs with no chat on screen, the way a home assistant does: she says what she answers to, then waits for her name. Leave it running in a terminal and talk to her from across the room. Ctrl-C stops her.
 
-This is a first version, started by hand. Three things it does not do yet: start at login; step aside when you open the chat (close one before starting the other, or both will use the microphone); and listen cheaply. The speech recogniser still runs on everything the microphone hears, so it is not something to leave on all day.
+Open the chat while she is running and she steps aside: she stops listening, releases the microphone and stays quiet until the chat closes, then listens again. It works in either order, and a chat that crashes lets her go too. The chat is a separate conversation; `/sessions` in the chat shows the one she was having. Not on Windows yet.
+
+This is a first version, started by hand. Two things it does not do yet: start at login, and listen cheaply. The speech recogniser still runs on everything the microphone hears, so it is not something to leave on all day.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 
