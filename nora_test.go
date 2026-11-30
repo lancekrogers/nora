@@ -49,6 +49,11 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 	if product.Defaults["voice_frontend"] == "off" {
 		t.Error("name summon with no echo cancellation: Nora would summon itself")
 	}
+	// Her logo's two colours, and every role named except errors.
+	if p := product.Palette; p.Accent != "#fb7185" || p.Agent != p.Accent || p.User != "#f4ecef" || p.Error != "" ||
+		p.Dim == "" || p.Hearing == "" || p.Status == "" || p.Background == "" || p.Raised == "" {
+		t.Errorf("palette = %+v", p)
+	}
 	if !slices.Contains(product.Defaults["name_summon_aliases"].([]string), "Norah") {
 		t.Errorf("aliases = %v", product.Defaults["name_summon_aliases"])
 	}

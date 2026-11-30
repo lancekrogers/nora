@@ -24,6 +24,12 @@ var replyModels = []string{"lfm3:latest"}
 // follow-up; short enough that a room's talk is not answered for long.
 const stayAwake = 20 * time.Second
 
+// The two colours the logo is drawn in.
+const (
+	rose     = "#fb7185"
+	offWhite = "#f4ecef"
+)
+
 // nora is everything that makes the obey-voice application Nora: its name,
 // its one persona, and the settings a person would otherwise have to choose.
 func nora() voiceapp.Product {
@@ -56,6 +62,17 @@ func nora() voiceapp.Product {
 		// attention, then just talk; she stays in the conversation while it
 		// is going and goes back to waiting after this much quiet.
 		StayAwake: stayAwake,
+
+		// The colours of her logo and README, and no others: rose for Nora
+		// and her name, off-white for what you say, grey for notes, amber
+		// while she is hearing you. Errors keep obey-voice's red, which the
+		// README has no colour for.
+		Palette: voiceapp.Palette{
+			Accent: rose, Agent: rose, Select: rose, Speaking: rose,
+			User: offWhite, Text: offWhite, Thinking: offWhite,
+			Dim: "#8f8794", Hearing: "#fbbf24", Status: "#34d399",
+			Background: "#17131a", Raised: "#1f1a23",
+		},
 
 		// Just the chat: no launcher, and a handful of commands.
 		ChatOnly:     true,
