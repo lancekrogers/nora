@@ -50,7 +50,7 @@ func nora() voiceapp.Product {
 		// conversation, look at or change a setting, and find out what is
 		// wrong. (Nora's own test commands, listen, say and voices, are
 		// handled in main before the application starts.)
-		Commands: []string{"continue", "resume", "sessions", "config", "persona", "models", "doctor", "paths"},
+		Commands: []string{"background", "continue", "resume", "sessions", "config", "persona", "models", "doctor", "paths"},
 
 		// Her name is a wake word, not a password. Say it to get her
 		// attention, then just talk; she stays in the conversation while it

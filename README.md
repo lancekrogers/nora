@@ -102,10 +102,19 @@ In the chat, `/help` lists the commands: `/sessions`, `/clear`, `/compact`, `/mu
 ### With no window open
 
 ```sh
-./nora --no-tui       # or: just voice background
+./nora background install     # or: just voice install
 ```
 
-Nora runs with no chat on screen, the way a home assistant does: she says what she answers to, then waits for her name. Leave it running in a terminal and talk to her from across the room. Ctrl-C stops her.
+Nora runs with no chat on screen, the way a home assistant does: she waits for her name, and you talk to her from across the room. `install` starts her now and at every login, and brings her back if she stops. This is built for Linux so far.
+
+```sh
+./nora background status      # running? starts at login?
+./nora background stop        # until the next login, or `start`
+./nora background uninstall   # stop, and do not start at login
+./nora background run         # the same Nora in this terminal, until Ctrl-C
+```
+
+`install` remembers where the `nora` program was when you ran it. Run it again after rebuilding or moving Nora. What she prints, including what she heard and said, goes to your journal: `journalctl --user -u nora -f`.
 
 Open the chat while she is running and she steps aside: she stops listening, releases the microphone and stays quiet until the chat closes, then listens again. It works in either order, and a chat that crashes lets her go too. The chat is a separate conversation; `/sessions` in the chat shows the one she was having. Not on Windows yet.
 
@@ -115,8 +124,8 @@ Things to know:
 
 - She has only been tried with synthesised voices so far. If she misses her name too often, `nora config set acoustic_name_enabled false` goes back to recognising everything she hears and judging the words.
 - Her name said within about a second of someone else's sentence is not caught. Leave a pause first.
-- Saying "stop", "goodbye" or "good night" while she is awake ends the program, as it does in any obey-voice conversation.
-- She does not start at login yet; she is started by hand.
+- In the background, "stop", "goodbye" and "good night" are ordinary speech. In the chat they end the conversation.
+- Starting at login has not been tried across a real logout or reboot yet, and is not built for macOS.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 

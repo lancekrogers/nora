@@ -28,10 +28,25 @@ build:
 chat *ARGS: build
     {{binary}} {{ARGS}}
 
-# Nora with no window: she answers to her name until you stop her with Ctrl-C
+# Nora with no window, in this terminal: she answers to her name until Ctrl-C
 [no-cd]
-background *ARGS: build
-    {{binary}} --no-tui {{ARGS}}
+background: build
+    {{binary}} background run
+
+# Have Nora start at login and run in the background from now (Linux)
+[no-cd]
+install: build
+    {{binary}} background install
+
+# Stop background Nora and do not start her at login
+[no-cd]
+uninstall: build
+    {{binary}} background uninstall
+
+# Is background Nora running, and does she start at login
+[no-cd]
+status: build
+    {{binary}} background status
 
 # Type to Nora instead of speaking (replies are still spoken)
 [no-cd]
