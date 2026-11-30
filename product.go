@@ -75,13 +75,8 @@ func nora() voiceapp.Product {
 			// Echo cancellation, so it does not hear its own voice say its
 			// name, and so speaking over a reply interrupts it. This is the
 			// canceller every build has; the WebRTC one needs a special build.
-			"voice_frontend": "nlms",
-			// obey-voice's loader replaces voice_frontend with what this older
-			// setting says unless voice_frontend is in the user's own config
-			// file, and a product default does not count as that. Without this
-			// line the canceller is off, and name summon is then refused.
-			"voice_frontend_enabled": true,
-			"barge_in_enabled":       true,
+			"voice_frontend":   "nlms",
+			"barge_in_enabled": true,
 
 			// The voice is Phonon's Zoey, set on the persona (Lance's choice,
 			// 2026-11-29). It is in Phonon's English pack, which installs on
