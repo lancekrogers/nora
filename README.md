@@ -109,7 +109,7 @@ Nora runs with no chat on screen, the way a home assistant does: she says what s
 
 Open the chat while she is running and she steps aside: she stops listening, releases the microphone and stays quiet until the chat closes, then listens again. It works in either order, and a chat that crashes lets her go too. The chat is a separate conversation; `/sessions` in the chat shows the one she was having. Not on Windows yet.
 
-This is a first version, started by hand. Two things it does not do yet: start at login, and listen cheaply. The speech recogniser still runs on everything the microphone hears, so it is not something to leave on all day.
+This is a first version, started by hand. Two things it does not do yet: start at login, and listen cheaply. In a quiet room she uses under 2% of one processor core (measured on a Linux desktop) and about 1.2 GB of memory. The speech recogniser still runs on everything said near her, and what it hears is transcribed in memory before she decides whether it was for her.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 
