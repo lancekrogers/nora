@@ -109,7 +109,14 @@ Nora runs with no chat on screen, the way a home assistant does: she says what s
 
 Open the chat while she is running and she steps aside: she stops listening, releases the microphone and stays quiet until the chat closes, then listens again. It works in either order, and a chat that crashes lets her go too. The chat is a separate conversation; `/sessions` in the chat shows the one she was having. Not on Windows yet.
 
-This is a first version, started by hand. Two things it does not do yet: start at login, and listen cheaply. In a quiet room she uses under 2% of one processor core (measured on a Linux desktop) and about 1.2 GB of memory. The speech recogniser still runs on everything said near her, and what it hears is transcribed in memory before she decides whether it was for her.
+While she is asleep nothing said near her is recognised: only a small keyword listener hears the microphone, waiting for her name. When it hears it, she recognises what was just said and decides whether it was for her. After that she stays in the conversation until 20 seconds after her last reply, then goes back to sleep. Measured on a Linux desktop, asleep she uses about 3% of one processor core whether the room is quiet or people are talking, and about 1.3 GB of memory.
+
+Things to know:
+
+- She has only been tried with synthesised voices so far. If she misses her name too often, `nora config set acoustic_name_enabled false` goes back to recognising everything she hears and judging the words.
+- Her name said within about a second of someone else's sentence is not caught. Leave a pause first.
+- Saying "stop", "goodbye" or "good night" while she is awake ends the program, as it does in any obey-voice conversation.
+- She does not start at login yet; she is started by hand.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 
