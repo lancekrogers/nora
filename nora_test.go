@@ -133,7 +133,7 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		}
 	}
 	paths := run("paths", "--json")
-	if !strings.Contains(paths, filepath.Join(home, ".obey", "agents", "voice", "nora")) || !strings.Contains(paths, filepath.Join(home, ".cache", "nora", "models")) {
+	if !strings.Contains(paths, filepath.Join(home, ".obey", "agents", "voice", "nora")) || !strings.Contains(paths, filepath.Join(home, ".cache", "obey-voice", "models")) {
 		t.Errorf("paths:\n%s", paths)
 	}
 	voices := run("voices")
@@ -220,9 +220,14 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		t.Errorf("echo cancellation is off as loaded:\n%s", doctor)
 	}
 
-	// Nothing of Nora's lands in obey-voice's directories.
+	// Nothing of Nora's lands in obey-voice's directories, except the models
+	// folder every product shares.
+	shared := filepath.Join(home, ".cache", "obey-voice")
 	for _, dir := range []string{home, tmp} {
 		_ = filepath.WalkDir(dir, func(path string, _ os.DirEntry, err error) error {
+			if path == shared || strings.HasPrefix(path, filepath.Join(shared, "models")) {
+				return nil
+			}
 			if err == nil && strings.Contains(strings.TrimPrefix(path, dir), "obey-voice") {
 				t.Errorf("Nora wrote into something named for obey-voice: %s", path)
 			}

@@ -10,8 +10,8 @@ github.com/Obedience-Corp/muse-spark-go v0.2.0 h1:2lSHx6CCH/sqIEoAgL4T68X8ieUGPs
 github.com/Obedience-Corp/muse-spark-go v0.2.0/go.mod h1:bUsJ1DLxOlfcMKHAD7U9Sg/nzPOnLtf5Vf3gVBxfPg8=
 github.com/Obedience-Corp/obey-go-sdk v0.2.0 h1:MLO3xjp0ITxJyzizih1DP8FESsVtD+VZvCgg09Njo+8=
 github.com/Obedience-Corp/obey-go-sdk v0.2.0/go.mod h1:RkYeYAhP+n9WjvejlSWV+6vor8Pj3O5iekxSh7G95tc=
-github.com/Obedience-Corp/obey-voice v0.4.1-0.20261130212218-d69d763012d6 h1:TArj5m5yZghZ2wk6/bixQNNB7chC7Pf/s6j23puJk+c=
-github.com/Obedience-Corp/obey-voice v0.4.1-0.20261130212218-d69d763012d6/go.mod h1:iMSV8Tqb4nwXTaFULqUiCIDhYvuA+rVKUjWmqJNsNKs=
+github.com/Obedience-Corp/obey-voice v0.4.1-0.20261201015019-ea5122a7f957 h1:LmGNrBQKEsC8pUCm6ACnDJ+q4Gq6vlVgia6IYEUNSvI=
+github.com/Obedience-Corp/obey-voice v0.4.1-0.20261201015019-ea5122a7f957/go.mod h1:iMSV8Tqb4nwXTaFULqUiCIDhYvuA+rVKUjWmqJNsNKs=
 github.com/atotto/clipboard v0.1.4 h1:EH0zSVneZPSuFR11BlR9YppQTVDbh5+16AmcJi4g1z4=
 github.com/atotto/clipboard v0.1.4/go.mod h1:ZY9tmq7sm5xIbd9bOK4onWV4S6X0u6GY7Vn0Yu86PYI=
 github.com/aymanbagabas/go-osc52/v2 v2.0.1 h1:HwpRHbFMcZLEVr42D4p7XBqjyuxQH5SMiErDT4WkJ2k=

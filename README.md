@@ -165,7 +165,7 @@ That is about three false matches per hour of speech from the keyword model by i
 
 All of Nora is in `product.go`: its name, its persona and prompt (`personas/`, `prompts/`), that it opens straight into the chat, the slash commands it keeps, and its default settings. `main.go` hands that to obey-voice and adds the three test commands.
 
-Nora has its own directories and shares nothing with an obey-voice install on the same machine: settings, sessions and its persona in `~/.obey/agents/voice/nora`, models in `~/.cache/nora/models`. `nora paths` shows them.
+Nora has its own settings, sessions and persona in `~/.obey/agents/voice/nora`, separate from an obey-voice install on the same machine. Downloaded models are the one thing shared: every obey-voice product uses `~/.cache/obey-voice/models`, so Nora downloads nothing obey-voice already has. `nora paths` shows them.
 
 `just deps obey-voice` moves Nora to obey-voice's current `main`.
 
