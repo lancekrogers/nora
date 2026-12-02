@@ -66,7 +66,7 @@ nora            # opens the chat; say "Nora, ..."
 | "and tomorrow?" right after an answer | Answered. No name needed while the conversation is going. |
 | Anything after 20 seconds of quiet | Ignored until she hears her name again. |
 
-In the chat, `/help` lists the commands.
+In the chat, `/help` lists the commands. `/model` shows the installed models, and `/model <name>` switches to one without losing the conversation.
 
 ## In the background
 

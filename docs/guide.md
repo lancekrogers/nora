@@ -44,7 +44,9 @@ Her name is a wake word. Asleep, Nora ignores everything except her name. Once y
 
 While she is awake she answers whatever she hears, whoever says it. The 20 seconds of quiet is what limits that.
 
-In the chat, `/help` lists the commands: `/sessions`, `/clear`, `/compact`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
+In the chat, `/help` lists the commands: `/sessions`, `/model`, `/clear`, `/compact`, `/mute`, `/unmute`, `/copy`, `/image` and `/quit`.
+
+`/model` lists the models Ollama has installed and marks the one in use; `/model <name>` switches to it and keeps the conversation. The choice is saved for later chats.
 
 `/sessions` saves the conversation you are in and shows the earlier ones. Enter continues the one you pick, `v` reads it, `d` deletes it, and Esc takes you back to where you were. From the command line, `nora continue` picks up the most recent conversation and `nora sessions list` shows them all.
 
