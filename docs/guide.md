@@ -82,6 +82,35 @@ Things to know:
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 
+## Teaching her something new
+
+A skill is a folder with one file that tells Nora how to do something. No Go, and no rebuild.
+
+```sh
+mkdir -p ~/.obey/agents/voice/nora/skills/lights
+```
+
+`~/.obey/agents/voice/nora/skills/lights/SKILL.md`:
+
+```markdown
+---
+name: lights
+description: Turn the living-room lights on or off.
+---
+
+Run `~/bin/lights on` or `~/bin/lights off` with the shell tool, then say which you did.
+```
+
+She is told the name and description of every skill, and reads the rest of the file when a request calls for it. The description is what she goes on, so say plainly when the skill applies.
+
+```sh
+./nora skills list     # the skills she can see, and where each came from
+```
+
+A new skill is picked up the next time she starts: `nora background stop && nora background start`, or reopen the chat. She also reads skills from `.agents/skills` in the directory she is started in.
+
+A skill adds instructions, not a new tool: she carries it out with the tools she has, mostly the shell. Tools of your own, with named arguments, are planned.
+
 ## Test commands
 
 Three commands of Nora's own, for checking one part at a time:

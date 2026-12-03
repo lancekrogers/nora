@@ -39,7 +39,7 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 		"name_summon_enabled": true, "acoustic_name_enabled": true, "stt_provider": "parakeet",
 		"voice_frontend": "nlms", "barge_in_enabled": true,
 		"openai_speech_multilingual": false, "openai_speech_backend": "cpu",
-		"skills_enabled": false, "ollama_model": replyModels[0],
+		"skills_enabled": true, "ollama_embedding_model": "", "ollama_model": replyModels[0],
 	} {
 		if got := product.Defaults[key]; got != want {
 			t.Errorf("default %s = %v, want %v", key, got, want)
@@ -70,8 +70,13 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 		if config.VoiceFrontendOf(cfg) != config.VoiceFrontendNLMS || config.NameSummonSelfTriggerRisk(cfg) {
 			t.Errorf("%s: echo cancellation is %q, so name summon would be refused", name, config.VoiceFrontendOf(cfg))
 		}
-		if !cfg.NameSummonEnabled || !cfg.AcousticNameEnabled || cfg.SkillsEnabled {
+		if !cfg.NameSummonEnabled || !cfg.AcousticNameEnabled || !cfg.SkillsEnabled {
 			t.Errorf("%s: summon=%v keyword=%v skills=%v", name, cfg.NameSummonEnabled, cfg.AcousticNameEnabled, cfg.SkillsEnabled)
+		}
+		// Her own skills, without obey-voice's built-in one and without a
+		// second model to match them.
+		if len(cfg.SkillsDisabled) != 1 || cfg.SkillsDisabled[0] != "obey-voice" || cfg.OllamaEmbeddingModel != "" {
+			t.Errorf("%s: skills off = %v, matching model = %q", name, cfg.SkillsDisabled, cfg.OllamaEmbeddingModel)
 		}
 	}
 }
@@ -178,6 +183,15 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	defer model.Close()
 	talk := exec.Command(binary, "--text", "--no-voice")
 	talk.Dir = home
+	// A skill someone added: one folder with a SKILL.md under her own
+	// config directory, and she is told it is there.
+	lights := filepath.Join(home, ".obey", "agents", "voice", "nora", "skills", "lights")
+	if err := os.MkdirAll(lights, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(lights, "SKILL.md"), []byte("---\nname: lights\ndescription: Turn the living-room lights on or off with the lights script.\n---\n\nRun `lights on` or `lights off`.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	talk.Env = append(slices.Clone(env), "OLLAMA_HOST="+model.URL, "OLLAMA_MODEL=stand-in")
 	talk.Stdin = strings.NewReader("What time is it?\n")
 	said, err := talk.CombinedOutput()
@@ -198,6 +212,9 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		if at := strings.Index(told, theirs); at >= 0 {
 			t.Errorf("the model was told about %s: ...%s...", theirs, told[max(0, at-100):min(len(told), at+140)])
 		}
+	}
+	if !strings.Contains(told, "Turn the living-room lights on or off") {
+		t.Errorf("the model was not told about the skill in her skills folder:\n%.600s", told)
 	}
 	t.Logf("tools offered to the model: %d", offered)
 

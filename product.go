@@ -56,7 +56,7 @@ func nora() voiceapp.Product {
 		// conversation, look at or change a setting, and find out what is
 		// wrong. (Nora's own test commands, listen, say and voices, are
 		// handled in main before the application starts.)
-		Commands: []string{"background", "continue", "resume", "sessions", "config", "persona", "models", "doctor", "paths"},
+		Commands: []string{"background", "continue", "resume", "sessions", "skills", "config", "persona", "models", "doctor", "paths"},
 
 		// Her name is a wake word, not a password. Say it to get her
 		// attention, then just talk; she stays in the conversation while it
@@ -106,8 +106,16 @@ func nora() voiceapp.Product {
 			"openai_speech_backend":      "cpu",
 			"voice_fallback_provider":    "disabled",
 
-			// obey-voice's built-in skill explains how to configure obey-voice.
-			"skills_enabled": false,
+			// Skills are how someone teaches her something new without
+			// writing Go: a folder with a SKILL.md under skills/ in her
+			// config directory. obey-voice's one built-in skill explains
+			// obey-voice's own commands, which are not hers, so it is left
+			// out. No matching model: the skills are listed to her and she
+			// reads the one she needs, so a new install has no second model
+			// to pull and a spoken reply waits for nothing extra.
+			"skills_enabled":         true,
+			"skills_disabled":        []string{"obey-voice"},
+			"ollama_embedding_model": "",
 		},
 	}
 }
