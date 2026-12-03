@@ -59,13 +59,15 @@ In the chat, `/help` lists the commands: `/sessions`, `/model`, `/clear`, `/comp
 Nora runs with no chat on screen, the way a home assistant does: she waits for her name, and you talk to her from across the room. `install` starts her now and at every login, and brings her back if she stops. This is built for Linux so far.
 
 ```sh
-./nora background status      # running? starts at login?
+./nora background status      # asleep, listening or working, and how her last job ended
 ./nora background stop        # until the next login, or `start`
 ./nora background uninstall   # stop, and do not start at login
 ./nora background run         # the same Nora in this terminal, until Ctrl-C
 ```
 
 `install` remembers where the `nora` program was when you ran it. Run it again after rebuilding or moving Nora. What she prints, including what she heard and said, goes to your journal: `journalctl --user -u nora -f`.
+
+She shows a desktop notification when she starts a longer job and when it finishes; set `background_notifications: false` to turn that off. If she cannot start, for example because the model is missing, she stays up, says why in `status` and keeps trying.
 
 Open the chat while she is running and she steps aside: she stops listening, releases the microphone and stays quiet until the chat closes, then listens again. It works in either order, and a chat that crashes lets her go too. The chat is a separate conversation; `/sessions` in the chat shows the one she was having. Not on Windows yet.
 

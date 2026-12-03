@@ -4,7 +4,7 @@ go 1.26.1
 
 require (
 	github.com/Obedience-Corp/build-util v0.1.0
-	github.com/Obedience-Corp/obey-voice v0.5.1-0.20261202020013-9fe483c4b786
+	github.com/Obedience-Corp/obey-voice v0.5.1-0.20261203105429-b35ab66b1194
 )
 
 require (
@@ -12,6 +12,7 @@ require (
 	github.com/Obedience-Corp/cursor-agent-go v0.0.0-20260903232116-1c77e507477f // indirect
 	github.com/Obedience-Corp/muse-spark-go v0.2.0 // indirect
 	github.com/Obedience-Corp/obey-go-sdk v0.2.0 // indirect
+	github.com/Obedience-Corp/pi-go-sdk v0.1.1 // indirect
 	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/aymanbagabas/go-osc52/v2 v2.0.1 // indirect
 	github.com/bahlo/generic-list-go v0.2.0 // indirect
