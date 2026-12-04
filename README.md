@@ -76,10 +76,11 @@ There is one Nora, and the chat is a window on her. `nora` starts her if she is 
 nora background install     # start now and at every login
 nora background status
 nora background stop
+nora background clear       # forget the conversation so far
 nora background uninstall
 ```
 
-The window shows the same conversation you have with her across the room, and any job she is working on.
+The window shows the same conversation you have with her across the room, and any job she is working on. She keeps that conversation across restarts and reboots, until you say "Nora, start over" or run `nora background clear`.
 
 ## Status
 

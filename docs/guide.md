@@ -58,10 +58,13 @@ There is one Nora running, and the chat is a window on her. `nora` opens that wi
 ./nora background install     # start her now and at every login (or: just voice install)
 ./nora background status      # asleep, listening or working, and how her last job ended
 ./nora background stop        # stop her; `nora` or `background start` brings her back
+./nora background clear       # forget the conversation so far and start again
 ./nora background uninstall   # stop, and do not start at login
 ```
 
 `install` is what makes her come back at login and after a crash; without it she runs from the first `nora` until you stop her or log out. It is built for Linux so far, and remembers where the `nora` program was when you ran it, so run it again after rebuilding or moving Nora. Started by the service, what she prints goes to your journal: `journalctl --user -u nora -f`. Started by `nora`, it goes to `background.log` in her config folder.
+
+She has one conversation and keeps it. Stopping her, restarting her or rebooting does not start a new one: she picks up the conversation she was last in. To start again, say "Nora, start over" (or "new conversation", "forget everything"), type `/clear` in the window, or run `nora background clear`, which needs neither a window nor a microphone. Spoken, she replies first and then forgets, and nothing else tells you it happened. As it grows, older parts are summarised to keep it within what the model can hold; `/compact` does that on request.
 
 Her tools work from `~/nora`, which is made the first time she starts: pictures she makes and files she writes land there. It is where she starts, not a limit on where she can reach. `nora config set work_dir <folder>` moves it, and takes effect the next time she starts.
 
