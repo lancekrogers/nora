@@ -112,8 +112,11 @@ func nora() voiceapp.Product {
 			// obey-voice's own commands, which are not hers, so it is left
 			// out. No matching model: the skills are listed to her and she
 			// reads the one she needs, so a new install has no second model
-			// to pull and a spoken reply waits for nothing extra.
+			// to pull and a spoken reply waits for nothing extra. Only her own
+			// folder is read, so she knows the same things wherever she is
+			// started and a project she is started in cannot add any.
 			"skills_enabled":         true,
+			"skills_folder_only":     true,
 			"skills_disabled":        []string{"obey-voice"},
 			"ollama_embedding_model": "",
 		},

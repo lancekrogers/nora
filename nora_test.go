@@ -75,6 +75,9 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 		}
 		// Her own skills, without obey-voice's built-in one and without a
 		// second model to match them.
+		if !cfg.SkillsFolderOnly {
+			t.Errorf("%s: skills are read from the directory she is started in", name)
+		}
 		if len(cfg.SkillsDisabled) != 1 || cfg.SkillsDisabled[0] != "obey-voice" || cfg.OllamaEmbeddingModel != "" {
 			t.Errorf("%s: skills off = %v, matching model = %q", name, cfg.SkillsDisabled, cfg.OllamaEmbeddingModel)
 		}

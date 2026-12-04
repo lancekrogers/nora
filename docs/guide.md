@@ -107,7 +107,7 @@ She is told the name and description of every skill, and reads the rest of the f
 ./nora skills list     # the skills she can see, and where each came from
 ```
 
-A new skill is picked up the next time she starts: `nora background stop && nora background start`, or reopen the chat. She also reads skills from `.agents/skills` in the directory she is started in.
+A new skill is picked up the next time she starts: `nora background stop && nora background start`, or reopen the chat. Only this folder is read, so she knows the same skills wherever she is started.
 
 A skill adds instructions, not a new tool: she carries it out with the tools she has, mostly the shell. Tools of your own, with named arguments, are planned.
 
