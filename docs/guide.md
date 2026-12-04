@@ -73,7 +73,7 @@ Things to know:
 - Her name said within about a second of someone else's sentence is not caught. Leave a pause first.
 - "Goodbye", spoken or typed, closes the window if one is open. It never stops her; `nora background stop` does.
 - `nora continue` and `nora --text` open a conversation of their own, and are refused while she is running. Use `/sessions` in the window to change conversation.
-- Through the window, the mouse, pictures and the terminal bell do not work yet.
+- Through the window, the mouse and the terminal bell do not work yet. Pictures are drawn properly in a terminal that supports them (Ghostty, kitty) and with coloured blocks elsewhere.
 - Starting at login has not been tried across a real logout or reboot yet, and is not built for macOS.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
