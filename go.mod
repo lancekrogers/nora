@@ -4,7 +4,7 @@ go 1.26.1
 
 require (
 	github.com/Obedience-Corp/build-util v0.1.0
-	github.com/Obedience-Corp/obey-voice v0.5.1-0.20261204193441-a0d551060b5d
+	github.com/Obedience-Corp/obey-voice v0.5.1-0.20261204232536-7ace4a6a366f
 )
 
 require (
