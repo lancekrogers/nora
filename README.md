@@ -70,7 +70,7 @@ In the chat, `/help` lists the commands. `/model` shows the installed models, an
 
 ## In the background
 
-No window: she waits for her name and you talk to her from across the room. Linux only so far.
+There is one Nora, and the chat is a window on her. `nora` starts her if she is not running; close the window and she keeps listening for her name. Starting at login is Linux only so far.
 
 ```sh
 nora background install     # start now and at every login
@@ -79,7 +79,7 @@ nora background stop
 nora background uninstall
 ```
 
-Opening the chat pauses the background assistant until the chat closes.
+The window shows the same conversation you have with her across the room, and any job she is working on.
 
 ## Status
 

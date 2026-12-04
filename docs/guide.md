@@ -50,26 +50,20 @@ In the chat, `/help` lists the commands: `/sessions`, `/model`, `/clear`, `/comp
 
 `/sessions` saves the conversation you are in and shows the earlier ones. Enter continues the one you pick, `v` reads it, `d` deletes it, and Esc takes you back to where you were. From the command line, `nora continue` picks up the most recent conversation and `nora sessions list` shows them all.
 
-### With no window open
+### One Nora, with or without a window
+
+There is one Nora running, and the chat is a window on her. `nora` opens that window, starting her first if she is not running. Close the window (`/quit`, Ctrl-C) and she keeps listening for her name; open it again and the conversation is where you left it, including anything you said to her across the room and any job she was working on. If the window ever stops responding, Ctrl-\ closes it and leaves her alone.
 
 ```sh
-./nora background install     # or: just voice install
-```
-
-Nora runs with no chat on screen, the way a home assistant does: she waits for her name, and you talk to her from across the room. `install` starts her now and at every login, and brings her back if she stops. This is built for Linux so far.
-
-```sh
+./nora background install     # start her now and at every login (or: just voice install)
 ./nora background status      # asleep, listening or working, and how her last job ended
-./nora background stop        # until the next login, or `start`
+./nora background stop        # stop her; `nora` or `background start` brings her back
 ./nora background uninstall   # stop, and do not start at login
-./nora background run         # the same Nora in this terminal, until Ctrl-C
 ```
 
-`install` remembers where the `nora` program was when you ran it. Run it again after rebuilding or moving Nora. What she prints, including what she heard and said, goes to your journal: `journalctl --user -u nora -f`.
+`install` is what makes her come back at login and after a crash; without it she runs from the first `nora` until you stop her or log out. It is built for Linux so far, and remembers where the `nora` program was when you ran it, so run it again after rebuilding or moving Nora. Started by the service, what she prints goes to your journal: `journalctl --user -u nora -f`. Started by `nora`, it goes to `background.log` in her config folder.
 
-She shows a desktop notification when she starts a longer job and when it finishes; set `background_notifications: false` to turn that off. If she cannot start, for example because the model is missing, she stays up, says why in `status` and keeps trying.
-
-Open the chat while she is running and she steps aside: she stops listening, releases the microphone and stays quiet until the chat closes, then listens again. It works in either order, and a chat that crashes lets her go too. The chat is a separate conversation; `/sessions` in the chat shows the one she was having. Not on Windows yet.
+She shows a desktop notification when she starts a longer job and when it finishes; set `background_notifications: false` to turn that off. If she cannot start, for example because the model is missing, she stays up, says why in `status` and in the window, and keeps trying.
 
 While she is asleep nothing said near her is recognised: only a small keyword listener hears the microphone, waiting for her name. When it hears it, she recognises what was just said and decides whether it was for her. After that she stays in the conversation until 20 seconds after her last reply, then goes back to sleep. Measured on a Linux desktop, asleep she uses about 3% of one processor core whether the room is quiet or people are talking, and about 1.3 GB of memory.
 
@@ -77,7 +71,9 @@ Things to know:
 
 - She has only been tried with synthesised voices so far. If she misses her name too often, `nora config set acoustic_name_enabled false` goes back to recognising everything she hears and judging the words.
 - Her name said within about a second of someone else's sentence is not caught. Leave a pause first.
-- In the background, "stop", "goodbye" and "good night" are ordinary speech. In the chat they end the conversation.
+- "Goodbye", spoken or typed, closes the window if one is open. It never stops her; `nora background stop` does.
+- `nora continue` and `nora --text` open a conversation of their own, and are refused while she is running. Use `/sessions` in the window to change conversation.
+- Through the window, the mouse, pictures and the terminal bell do not work yet.
 - Starting at login has not been tried across a real logout or reboot yet, and is not built for macOS.
 
 Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
@@ -107,7 +103,7 @@ She is told the name and description of every skill, and reads the rest of the f
 ./nora skills list     # the skills she can see, and where each came from
 ```
 
-A new skill is picked up the next time she starts: `nora background stop && nora background start`, or reopen the chat. Only this folder is read, so she knows the same skills wherever she is started.
+A new skill is picked up the next time she starts: `nora background stop`, then `nora`. Closing and reopening the window is not enough, since she keeps running. Only this folder is read, so she knows the same skills wherever she is started.
 
 A skill adds instructions, not a new tool: she carries it out with the tools she has, mostly the shell. Tools of your own, with named arguments, are planned.
 
