@@ -63,6 +63,8 @@ There is one Nora running, and the chat is a window on her. `nora` opens that wi
 
 `install` is what makes her come back at login and after a crash; without it she runs from the first `nora` until you stop her or log out. It is built for Linux so far, and remembers where the `nora` program was when you ran it, so run it again after rebuilding or moving Nora. Started by the service, what she prints goes to your journal: `journalctl --user -u nora -f`. Started by `nora`, it goes to `background.log` in her config folder.
 
+Her tools work from `~/nora`, which is made the first time she starts: pictures she makes and files she writes land there. It is where she starts, not a limit on where she can reach. `nora config set work_dir <folder>` moves it, and takes effect the next time she starts.
+
 She shows a desktop notification when she starts a longer job and when it finishes; set `background_notifications: false` to turn that off. If she cannot start, for example because the model is missing, she stays up, says why in `status` and in the window, and keeps trying.
 
 While she is asleep nothing said near her is recognised: only a small keyword listener hears the microphone, waiting for her name. When it hears it, she recognises what was just said and decides whether it was for her. After that she stays in the conversation until 20 seconds after her last reply, then goes back to sleep. Measured on a Linux desktop, asleep she uses about 3% of one processor core whether the room is quiet or people are talking, and about 1.3 GB of memory.

@@ -119,6 +119,14 @@ func nora() voiceapp.Product {
 			"skills_folder_only":     true,
 			"skills_disabled":        []string{"obey-voice"},
 			"ollama_embedding_model": "",
+
+			// She runs from login, not from a folder someone opened a
+			// terminal in, so her file and command tools need somewhere
+			// of their own to start: pictures she makes and files she
+			// writes land here and not in the home folder. obey-voice
+			// creates it the first time. It is a starting point, not a
+			// fence; `nora config set work_dir <folder>` moves it.
+			"work_dir": "~/nora",
 		},
 	}
 }

@@ -117,6 +117,12 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		return string(out)
 	}
 
+	// Her tools start in a folder of her own, made the first time, and not
+	// wherever the login service happens to start her.
+	if got := run("config", "get", "work_dir"); !strings.Contains(got, "~/nora") {
+		t.Errorf("work_dir:\n%s", got)
+	}
+
 	help := run("--help")
 	if !strings.Contains(help, "Nora — a voice assistant that answers to its name") || !strings.Contains(help, "nora [command]") {
 		t.Errorf("--help:\n%.400s", help)
@@ -220,6 +226,10 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		t.Errorf("the model was not told about the skill in her skills folder:\n%.600s", told)
 	}
 	t.Logf("tools offered to the model: %d", offered)
+	// Having started once, she has her folder.
+	if info, err := os.Stat(filepath.Join(home, "nora")); err != nil || !info.IsDir() {
+		t.Errorf("her folder was not made the first time she started: %v", err)
+	}
 
 	// The settings as the application loads them, not as `config get` prints
 	// them: the loader once turned Nora's echo cancellation off behind a
