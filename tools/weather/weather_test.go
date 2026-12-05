@@ -1,4 +1,4 @@
-package main
+package weather
 
 import (
 	"context"
@@ -77,12 +77,5 @@ func TestWeatherReportsWhatWentWrong(t *testing.T) {
 	}
 	if _, err := weather(context.Background(), map[string]any{}); err == nil {
 		t.Error("no place given was not an error")
-	}
-}
-
-func TestNoraShipsTheWeatherTool(t *testing.T) {
-	tools := nora().Tools
-	if len(tools) != 1 || tools[0].Name != "weather" || tools[0].Run == nil {
-		t.Fatalf("Nora's tools: %+v", tools)
 	}
 }

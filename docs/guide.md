@@ -151,7 +151,7 @@ Skill or tool? A skill for how to do something with what she already has. A tool
 
 ### A tool written in Go
 
-If you are building your own assistant from Nora, tools can ship inside it. [`weather.go`](../weather.go) is the worked example: a name, a description, its arguments and a Go function, listed under `Tools` in `product.go`. It asks [Open-Meteo](https://open-meteo.com), which is free and needs no key; the place name asked about is sent to that service and nothing else is. Remove it from `Tools` if you would rather she did not.
+If you are building your own assistant from Nora, tools can ship inside it. [`tools/weather`](../tools/weather/weather.go) is the worked example: a name, a description, its arguments and a Go function, listed under `Tools` in `product.go`. It asks [Open-Meteo](https://open-meteo.com), which is free and needs no key; the place name asked about is sent to that service and nothing else is. Remove it from `Tools` if you would rather she did not.
 
 ## Test commands
 
@@ -187,7 +187,7 @@ That is about three false matches per hour of speech from the keyword model by i
 
 ## How it relates to obey-voice
 
-All of Nora is in `product.go`: its name, its persona and prompt (`personas/`, `prompts/`), that it opens straight into the chat, the slash commands it keeps, and its default settings. `main.go` hands that to obey-voice and adds the three test commands.
+All of Nora is in `product.go`: its name, its persona and prompt (`personas/`, `prompts/`), that it opens straight into the chat, the slash commands it keeps, and its default settings. `main.go` hands that to obey-voice. The tools she ships with are in `tools/`, one folder each, and the three test commands are in `internal/devcmd/`.
 
 Nora has its own settings, sessions and persona in `~/.obey/agents/voice/nora`, separate from an obey-voice install on the same machine. Downloaded models are the one thing shared: every obey-voice product uses `~/.cache/obey-voice/models`, so Nora downloads nothing obey-voice already has. `nora paths` shows them.
 
