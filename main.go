@@ -22,16 +22,17 @@ import (
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceapp"
 
 	"github.com/lancekrogers/nora/internal/devcmd"
+	"github.com/lancekrogers/nora/internal/product"
 )
 
 func main() {
-	product := nora()
+	nora := product.Nora()
 	args := os.Args[1:]
 	// Nora's own test commands. They use the engine directly, with no
 	// application around it, so they set the product themselves: that is what
 	// puts them on Nora's settings and models and not obey-voice's.
 	if len(args) > 0 && devcmd.Is(args[0]) {
-		if err := config.SetProduct(product); err != nil {
+		if err := config.SetProduct(nora); err != nil {
 			fmt.Fprintln(os.Stderr, "nora:", err)
 			os.Exit(1)
 		}
@@ -43,5 +44,5 @@ func main() {
 		}
 		return
 	}
-	os.Exit(voiceapp.Run(product))
+	os.Exit(voiceapp.Run(nora))
 }

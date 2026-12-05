@@ -1,4 +1,5 @@
-package main
+// Package product is everything that makes the obey-voice application Nora.
+package product
 
 import (
 	"embed"
@@ -32,9 +33,9 @@ const (
 	offWhite = "#f4ecef"
 )
 
-// nora is everything that makes the obey-voice application Nora: its name,
+// Nora is everything that makes the obey-voice application Nora: its name,
 // its one persona, and the settings a person would otherwise have to choose.
-func nora() voiceapp.Product {
+func Nora() voiceapp.Product {
 	personas, err := fs.Sub(productFiles, "personas")
 	if err != nil {
 		panic(err)

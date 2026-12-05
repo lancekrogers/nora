@@ -1,4 +1,4 @@
-package main
+package product
 
 import (
 	"slices"
@@ -13,7 +13,7 @@ import (
 // The product record is what makes the application Nora. These are the
 // choices made for the user, so a change to any of them should be deliberate.
 func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
-	product := nora()
+	product := Nora()
 	if product.Name != "Nora" || product.Slug != "nora" || product.Command != "nora" || !product.ChatOnly {
 		t.Errorf("product = %q %q %q chat-only=%v", product.Name, product.Slug, product.Command, product.ChatOnly)
 	}
@@ -84,7 +84,7 @@ func mustLoad(t *testing.T) *config.Config {
 
 // The listen, say and voices commands run on Nora's settings, not obey-voice's.
 func TestTestCommandsUseNorasSettings(t *testing.T) {
-	config.SetProductForTest(t, nora())
+	config.SetProductForTest(t, Nora())
 	config.SetConfigDirForTest(t, t.TempDir())
 	cfg := devcmd.Config("Zoey")
 	if cfg.AgentName != "Nora" || !cfg.NameSummonEnabled || cfg.OpenAISpeechBackend != "cpu" {
@@ -93,7 +93,7 @@ func TestTestCommandsUseNorasSettings(t *testing.T) {
 }
 
 func TestNoraShipsTheWeatherTool(t *testing.T) {
-	tools := nora().Tools
+	tools := Nora().Tools
 	if len(tools) != 1 || tools[0].Name != "weather" || tools[0].Run == nil {
 		t.Fatalf("Nora's tools: %+v", tools)
 	}

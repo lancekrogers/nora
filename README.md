@@ -97,6 +97,6 @@ Nora can use tools (files, commands, web search, and a `weather` tool of her own
 
 ## Built on obey-voice
 
-Nora is the [obey-voice](https://github.com/Obedience-Corp/obey-voice) engine running as its own product. All of Nora is in [`product.go`](product.go): her name, persona, colours and default settings.
+Nora is the [obey-voice](https://github.com/Obedience-Corp/obey-voice) engine running as its own product. What makes her Nora is in [`internal/product`](internal/product/product.go): her name, persona, colours and default settings.
 
 More in the [full guide](docs/guide.md): voices, echo cancellation, test commands, wake-word measurements and development.
