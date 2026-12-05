@@ -157,7 +157,7 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 
 	var mu sync.Mutex
 	var systems []string
-	var tools int
+	var tools []string
 	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		w.Header().Set("Content-Type", "application/json")
@@ -165,11 +165,14 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 		case "/api/chat":
 			var request struct {
 				Messages []struct{ Role, Content string }
-				Tools    []any
+				Tools    []struct{ Function struct{ Name string } }
 			}
 			_ = json.Unmarshal(body, &request)
 			mu.Lock()
-			tools = len(request.Tools)
+			tools = tools[:0]
+			for _, tool := range request.Tools {
+				tools = append(tools, tool.Function.Name)
+			}
 			for _, m := range request.Messages {
 				if m.Role == "system" {
 					systems = append(systems, m.Content)
@@ -201,6 +204,14 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(lights, "SKILL.md"), []byte("---\nname: lights\ndescription: Turn the living-room lights on or off with the lights script.\n---\n\nRun `lights on` or `lights off`.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// A tool someone added: one YAML file under her own config directory.
+	toolsDir := filepath.Join(home, ".obey", "agents", "voice", "nora", "tools")
+	if err := os.MkdirAll(toolsDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(toolsDir, "lights.yaml"), []byte("name: lights\ndescription: Turn the living-room lights on or off.\narguments:\n  state:\n    type: string\n    enum: [on, off]\n    required: true\nrun: [echo, lights, \"{state}\"]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	talk.Env = append(slices.Clone(env), "OLLAMA_HOST="+model.URL, "OLLAMA_MODEL=stand-in")
 	talk.Stdin = strings.NewReader("What time is it?\n")
 	said, err := talk.CombinedOutput()
@@ -212,7 +223,7 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	}
 	mu.Lock()
 	told := strings.Join(systems, "\n")
-	offered := tools
+	offered := slices.Clone(tools)
 	mu.Unlock()
 	if !strings.Contains(told, "You are Nora, a voice assistant") {
 		t.Errorf("the model was not told it is Nora:\n%.400s", told)
@@ -225,7 +236,20 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 	if !strings.Contains(told, "Turn the living-room lights on or off") {
 		t.Errorf("the model was not told about the skill in her skills folder:\n%.600s", told)
 	}
-	t.Logf("tools offered to the model: %d", offered)
+	// The model is offered the tool she ships with and the one in her tools
+	// folder, after obey-voice's own, in an order that does not change.
+	if at := slices.Index(offered, "weather"); at <= slices.Index(offered, "run_command") || at+1 >= len(offered) || offered[at+1] != "lights" {
+		t.Errorf("tools offered to the model: %v", offered)
+	}
+	listed := run("tools")
+	for _, want := range []string{"weather", "lights", "lights.yaml"} {
+		if !strings.Contains(listed, want) {
+			t.Errorf("`nora tools` does not show %s:\n%s", want, listed)
+		}
+	}
+	if tried := run("tools", "run", "lights", "state=on"); !strings.Contains(tried, "lights on") {
+		t.Errorf("`nora tools run lights state=on`:\n%s", tried)
+	}
 	// Having started once, she has her folder.
 	if info, err := os.Stat(filepath.Join(home, "nora")); err != nil || !info.IsDir() {
 		t.Errorf("her folder was not made the first time she started: %v", err)

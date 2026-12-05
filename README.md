@@ -93,7 +93,7 @@ A first version, not ready to release.
 | macOS | ❌ not built or run yet |
 | Wake word with real voices in a real room | ❌ not measured |
 
-Nora can use tools (files, commands, web search) when the model asks for them. `nora config set voice_tools_enabled false` turns them off.
+Nora can use tools (files, commands, web search, and a `weather` tool of her own) when the model asks for them. You can add your own with one YAML file and no Go; see [Teaching her something new](docs/guide.md#teaching-her-something-new). `nora config set voice_tools_enabled false` turns them off.
 
 ## Built on obey-voice
 

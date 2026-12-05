@@ -81,7 +81,7 @@ Things to know:
 - Through the window, the mouse and the terminal bell do not work yet. Pictures are drawn properly in a terminal that supports them (Ghostty, kitty) and with coloured blocks elsewhere.
 - Starting at login has not been tried across a real logout or reboot yet, and is not built for macOS.
 
-Nora can use obey-voice's tools (reading and writing files, running commands, searching the web) when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
+Nora can use obey-voice's tools (reading and writing files, running commands, searching the web), her own `weather` tool, and any you add, when the model asks for them. That is obey-voice's default, and it is what makes the chat useful for more than conversation. `nora config set voice_tools_enabled false` turns them off.
 
 ## Teaching her something new
 
@@ -110,7 +110,48 @@ She is told the name and description of every skill, and reads the rest of the f
 
 A new skill is picked up the next time she starts: `nora background stop`, then `nora`. Closing and reopening the window is not enough, since she keeps running. Only this folder is read, so she knows the same skills wherever she is started.
 
-A skill adds instructions, not a new tool: she carries it out with the tools she has, mostly the shell. Tools of your own, with named arguments, are planned.
+A skill adds instructions, not a new tool: she carries it out with the tools she has, mostly the shell.
+
+### A tool of your own
+
+A tool is something she can call by name with arguments, the way she calls `weather`. One YAML file, and a program of yours that does the work. No Go, and no rebuild.
+
+`~/.obey/agents/voice/nora/tools/lights.yaml`:
+
+```yaml
+name: lights
+description: Turn the living-room lights on or off.
+arguments:
+  state:
+    type: string
+    enum: [on, off]
+    description: Whether the lights should be on or off.
+    required: true
+run: [~/bin/lights, "{state}"]
+timeout: 10
+```
+
+- `run` is the program and then each of its arguments as an item of its own. It is not a shell line: `{state}` is replaced inside its item, so nothing she sends can turn into a second command.
+- The arguments are also given to the program as JSON on standard input and as `TOOL_ARG_STATE`, for a script that would rather read those.
+- What the program prints is the result she is given. A non-zero exit is reported to her as an error, with what it printed.
+- An argument's `type` is `string`, `number`, `integer` or `boolean`. What she sends is checked against the type and `enum` before the program runs.
+- An argument marked `positional: true` gets `--` in front of it, so a value starting with `-` is not read as an option.
+- `timeout` is in seconds, 120 at most.
+
+```sh
+./nora tools                      # every tool she has, where it came from, and any file that did not load
+./nora tools run lights state=on  # try one from the terminal, without speaking
+```
+
+Like a skill, a new tool is picked up the next time she starts, and only this folder is read. A file that does not load is skipped and listed by `nora tools` and `nora doctor`; she still starts.
+
+**A tool runs without asking.** It is your own program, run as you, each time she decides the request calls for it. Write the description so that is the right time, and do not give her a tool you would not want run on a misheard sentence.
+
+Skill or tool? A skill for how to do something with what she already has. A tool for one action with clear arguments that should work the same way every time.
+
+### A tool written in Go
+
+If you are building your own assistant from Nora, tools can ship inside it. [`weather.go`](../weather.go) is the worked example: a name, a description, its arguments and a Go function, listed under `Tools` in `product.go`. It asks [Open-Meteo](https://open-meteo.com), which is free and needs no key; the place name asked about is sent to that service and nothing else is. Remove it from `Tools` if you would rather she did not.
 
 ## Test commands
 

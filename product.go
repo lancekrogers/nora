@@ -52,11 +52,16 @@ func nora() voiceapp.Product {
 		DefaultPersona: "nora",
 		Prompts:        prompts,
 
+		// The tools she ships with beyond obey-voice's own. Each is a Go
+		// function in this repository; weather.go is the one to copy. Tools
+		// a person adds without Go are YAML files in her tools folder.
+		Tools: []voiceapp.Tool{weatherTool},
+
 		// The command line of an assistant, not of a toolkit: pick up a
 		// conversation, look at or change a setting, and find out what is
 		// wrong. (Nora's own test commands, listen, say and voices, are
 		// handled in main before the application starts.)
-		Commands: []string{"background", "continue", "resume", "sessions", "skills", "config", "persona", "models", "doctor", "paths"},
+		Commands: []string{"background", "continue", "resume", "sessions", "skills", "tools", "config", "persona", "models", "doctor", "paths"},
 
 		// Her name is a wake word, not a password. Say it to get her
 		// attention, then just talk; she stays in the conversation while it
