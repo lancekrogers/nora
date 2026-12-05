@@ -68,6 +68,10 @@ func Run(ctx context.Context, name string, args []string) error {
 	}
 }
 
+// Config is the settings a test command runs with when no flag but the voice
+// is given.
+func Config(voice string) *config.Config { return toolConfig(toolSettings{voice: voice}) }
+
 // toolConfig is Nora's settings for the test commands: the product's defaults
 // with the user's own config over them, and then the flags. It is read the
 // way the application reads it, so a test command and a conversation use the

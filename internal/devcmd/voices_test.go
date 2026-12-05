@@ -25,10 +25,10 @@ func TestVoiceChoosesItsPack(t *testing.T) {
 			t.Errorf("voice %q: multilingual=%v voice=%q provider=%q", voice, cfg.OpenAISpeechMultilingual, cfg.OpenAISpeechVoice, cfg.TTSProvider)
 		}
 	}
-	// The test commands run on the product's settings, not obey-voice's.
+	// A flag wins over the product's setting.
 	cfg := toolConfig(toolSettings{voice: defaultVoice, device: "Headset", speechDevice: "vulkan"})
-	if cfg.AgentName != "Nora" || !cfg.NameSummonEnabled || cfg.InputDevice != "Headset" || cfg.OpenAISpeechBackend != "vulkan" {
-		t.Errorf("agent=%q summon=%v device=%q backend=%q", cfg.AgentName, cfg.NameSummonEnabled, cfg.InputDevice, cfg.OpenAISpeechBackend)
+	if cfg.InputDevice != "Headset" || cfg.OpenAISpeechBackend != "vulkan" {
+		t.Errorf("device=%q backend=%q", cfg.InputDevice, cfg.OpenAISpeechBackend)
 	}
 	if got := toolConfig(toolSettings{voice: defaultVoice}).OpenAISpeechBackend; got != "cpu" {
 		t.Errorf("voice server device with no flag = %q, want Nora's default", got)
@@ -40,11 +40,11 @@ func TestVoiceChoosesItsPack(t *testing.T) {
 	}
 }
 
-// testProduct stands in for the product main sets, with the settings the test
-// commands read. product_test.go checks that Nora's own record has them.
+// testProduct stands in for the product main sets, with the setting the flags
+// override. product_test.go checks the commands against Nora's own record.
 func testProduct() config.Product {
 	return config.Product{
 		Name: "Nora", Slug: "nora", Command: "nora",
-		Defaults: map[string]any{"name_summon_enabled": true, "openai_speech_backend": "cpu"},
+		Defaults: map[string]any{"openai_speech_backend": "cpu"},
 	}
 }

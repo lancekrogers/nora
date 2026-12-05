@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
+
+	"github.com/lancekrogers/nora/internal/devcmd"
 )
 
 // The product record is what makes the application Nora. These are the
@@ -78,6 +80,16 @@ func mustLoad(t *testing.T) *config.Config {
 		t.Fatal(err)
 	}
 	return cfg
+}
+
+// The listen, say and voices commands run on Nora's settings, not obey-voice's.
+func TestTestCommandsUseNorasSettings(t *testing.T) {
+	config.SetProductForTest(t, nora())
+	config.SetConfigDirForTest(t, t.TempDir())
+	cfg := devcmd.Config("Zoey")
+	if cfg.AgentName != "Nora" || !cfg.NameSummonEnabled || cfg.OpenAISpeechBackend != "cpu" {
+		t.Errorf("agent=%q summon=%v backend=%q", cfg.AgentName, cfg.NameSummonEnabled, cfg.OpenAISpeechBackend)
+	}
 }
 
 func TestNoraShipsTheWeatherTool(t *testing.T) {
