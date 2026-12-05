@@ -28,7 +28,7 @@ func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
 		"name_summon_enabled": true, "acoustic_name_enabled": true, "stt_provider": "parakeet",
 		"voice_frontend": "nlms", "barge_in_enabled": true,
 		"openai_speech_multilingual": false, "openai_speech_backend": "cpu",
-		"skills_enabled": true, "ollama_embedding_model": "", "ollama_model": replyModels[0],
+		"skills_enabled": true, "ollama_embedding_model": "", "ollama_model": replyModels[0], "ollama_think": "true",
 	} {
 		if got := product.Defaults[key]; got != want {
 			t.Errorf("default %s = %v, want %v", key, got, want)

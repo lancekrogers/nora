@@ -90,6 +90,11 @@ func Nora() voiceapp.Product {
 		Defaults: map[string]any{
 			"ollama_model": replyModels[0],
 
+			// The model thinks before it answers. With thinking off it fell
+			// into saying one stock line to every request, copying its own
+			// earlier replies. It costs about a second before she speaks.
+			"ollama_think": "true",
+
 			// It answers to its name. The keyword model catches the name
 			// when the recogniser misspells it.
 			"name_summon_enabled":   true,
