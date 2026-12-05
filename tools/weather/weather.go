@@ -1,4 +1,5 @@
-package main
+// Package weather is the tool that tells Nora the weather.
+package weather
 
 import (
 	"context"
@@ -14,15 +15,15 @@ import (
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceapp"
 )
 
-// The weather tool is Nora's worked example of a tool a product ships: a
+// Tool is Nora's worked example of a tool a product ships: a
 // name, a description the model chooses it by, its arguments, and a Go
-// function. Copy this file to add one of your own, then list it under Tools
-// in product.go. (A tool that needs no Go is a YAML file in her tools
+// function. Copy this folder to add one of your own, then list its Tool under
+// Tools in product.go. (A tool that needs no Go is a YAML file in her tools
 // folder; see docs/guide.md.)
 //
 // It asks Open-Meteo, which is free and needs no key or account. The place
 // name is sent to that service; nothing else is.
-var weatherTool = voiceapp.Tool{
+var Tool = voiceapp.Tool{
 	Name:        "weather",
 	Description: "Current weather and today's forecast for a place. Use this for any question about weather, temperature, rain, snow or wind, now or today, instead of searching the web.",
 	Args: voiceapp.Args{{

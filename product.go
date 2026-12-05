@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceapp"
+
+	"github.com/lancekrogers/nora/tools/weather"
 )
 
 //go:embed personas/*.yaml prompts/*.yaml
@@ -53,9 +55,9 @@ func nora() voiceapp.Product {
 		Prompts:        prompts,
 
 		// The tools she ships with beyond obey-voice's own. Each is a Go
-		// function in this repository; weather.go is the one to copy. Tools
+		// function in a folder under tools/; tools/weather is the one to copy. Tools
 		// a person adds without Go are YAML files in her tools folder.
-		Tools: []voiceapp.Tool{weatherTool},
+		Tools: []voiceapp.Tool{weather.Tool},
 
 		// The command line of an assistant, not of a toolkit: pick up a
 		// conversation, look at or change a setting, and find out what is

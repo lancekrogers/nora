@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -14,84 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
-
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/audio"
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
-	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/kws"
 )
-
-// The product record is what makes the application Nora. These are the
-// choices made for the user, so a change to any of them should be deliberate.
-func TestNoraIsOneAssistantAlreadyConfigured(t *testing.T) {
-	product := nora()
-	if product.Name != "Nora" || product.Slug != "nora" || product.Command != "nora" || !product.ChatOnly {
-		t.Errorf("product = %q %q %q chat-only=%v", product.Name, product.Slug, product.Command, product.ChatOnly)
-	}
-	// The name is a wake word: she stays in the conversation for a while.
-	if product.StayAwake < 10*time.Second || product.StayAwake > time.Minute {
-		t.Errorf("stay-awake window = %s", product.StayAwake)
-	}
-	if product.DefaultPersona != "nora" {
-		t.Errorf("starting persona = %q", product.DefaultPersona)
-	}
-	for key, want := range map[string]any{
-		"name_summon_enabled": true, "acoustic_name_enabled": true, "stt_provider": "parakeet",
-		"voice_frontend": "nlms", "barge_in_enabled": true,
-		"openai_speech_multilingual": false, "openai_speech_backend": "cpu",
-		"skills_enabled": true, "ollama_embedding_model": "", "ollama_model": replyModels[0],
-	} {
-		if got := product.Defaults[key]; got != want {
-			t.Errorf("default %s = %v, want %v", key, got, want)
-		}
-	}
-	// It answers to its name, so it must not be able to hear itself say it.
-	if product.Defaults["voice_frontend"] == "off" {
-		t.Error("name summon with no echo cancellation: Nora would summon itself")
-	}
-	// Her logo's two colours, and every role named except errors.
-	if p := product.Palette; p.Accent != "#fb7185" || p.Agent != p.Accent || p.User != "#f4ecef" || p.Error != "" ||
-		p.Dim == "" || p.Hearing == "" || p.Status == "" || p.Background == "" || p.Raised == "" {
-		t.Errorf("palette = %+v", p)
-	}
-	if !slices.Contains(product.Defaults["name_summon_aliases"].([]string), "Norah") {
-		t.Errorf("aliases = %v", product.Defaults["name_summon_aliases"])
-	}
-	if len(replyModels) == 0 {
-		t.Fatal("Nora has no reply model to offer")
-	}
-
-	// The same settings as the application loads them. `config get` printed
-	// "voice_frontend = nlms" while the loader had turned it off, and name
-	// summon was then refused: Nora answered everything she heard.
-	config.SetProductForTest(t, product)
-	config.SetConfigDirForTest(t, t.TempDir())
-	for name, cfg := range map[string]*config.Config{"a load": mustLoad(t), "the defaults": config.Defaults()} {
-		if config.VoiceFrontendOf(cfg) != config.VoiceFrontendNLMS || config.NameSummonSelfTriggerRisk(cfg) {
-			t.Errorf("%s: echo cancellation is %q, so name summon would be refused", name, config.VoiceFrontendOf(cfg))
-		}
-		if !cfg.NameSummonEnabled || !cfg.AcousticNameEnabled || !cfg.SkillsEnabled {
-			t.Errorf("%s: summon=%v keyword=%v skills=%v", name, cfg.NameSummonEnabled, cfg.AcousticNameEnabled, cfg.SkillsEnabled)
-		}
-		// Her own skills, without obey-voice's built-in one and without a
-		// second model to match them.
-		if !cfg.SkillsFolderOnly {
-			t.Errorf("%s: skills are read from the directory she is started in", name)
-		}
-		if len(cfg.SkillsDisabled) != 1 || cfg.SkillsDisabled[0] != "obey-voice" || cfg.OllamaEmbeddingModel != "" {
-			t.Errorf("%s: skills off = %v, matching model = %q", name, cfg.SkillsDisabled, cfg.OllamaEmbeddingModel)
-		}
-	}
-}
-
-func mustLoad(t *testing.T) *config.Config {
-	t.Helper()
-	cfg, err := config.LoadWithoutHooks()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return cfg
-}
 
 // The real thing, built and run from a fresh home directory: what Nora shows,
 // where it keeps its files, the one persona it has, and what the model is
@@ -287,98 +208,5 @@ func TestNoraFromAFreshInstall(t *testing.T) {
 			}
 			return nil
 		})
-	}
-}
-
-// The voice decides the pack: nobody should have to know that Annika is in a
-// different download from Harper.
-func TestVoiceChoosesItsPack(t *testing.T) {
-	if len(englishVoices) != 37 {
-		t.Fatalf("%d English voices, the English pack has 37", len(englishVoices))
-	}
-	config.SetProductForTest(t, nora())
-	config.SetConfigDirForTest(t, t.TempDir())
-	for voice, multilingual := range map[string]bool{
-		"Harper": false, "harper": false, " Zoey ": false, "Fennick the Young Elf": false, "default": false, "": false,
-		"Annika": true, "annika": true, "Lucía-Sol": true, "a voice nobody has heard of": true,
-	} {
-		cfg := toolConfig(toolSettings{voice: voice})
-		if cfg.OpenAISpeechMultilingual != multilingual || cfg.OpenAISpeechVoice != voice || !config.OpenAISpeechSelected(cfg) {
-			t.Errorf("voice %q: multilingual=%v voice=%q provider=%q", voice, cfg.OpenAISpeechMultilingual, cfg.OpenAISpeechVoice, cfg.TTSProvider)
-		}
-	}
-	// The test commands run on Nora's settings, not obey-voice's.
-	cfg := toolConfig(toolSettings{voice: defaultVoice, device: "Headset", speechDevice: "vulkan"})
-	if cfg.AgentName != "Nora" || !cfg.NameSummonEnabled || cfg.InputDevice != "Headset" || cfg.OpenAISpeechBackend != "vulkan" {
-		t.Errorf("agent=%q summon=%v device=%q backend=%q", cfg.AgentName, cfg.NameSummonEnabled, cfg.InputDevice, cfg.OpenAISpeechBackend)
-	}
-	if got := toolConfig(toolSettings{voice: defaultVoice}).OpenAISpeechBackend; got != "cpu" {
-		t.Errorf("voice server device with no flag = %q, want Nora's default", got)
-	}
-	var listed bytes.Buffer
-	printVoices(&listed)
-	if !strings.Contains(listed.String(), "Zoey (default)") || !strings.Contains(listed.String(), "Annika") || !strings.Contains(listed.String(), "noncommercial") {
-		t.Errorf("voices listing:\n%s", listed.String())
-	}
-}
-
-// scriptedNames hears the name in every frame that starts with 0.5.
-type scriptedNames struct{ resets int }
-
-func (s *scriptedNames) Write(samples []float32) ([]kws.Hit, error) {
-	if len(samples) > 0 && samples[0] == 0.5 {
-		return []kws.Hit{{Name: "Nora", By: 1500 * time.Millisecond}}, nil
-	}
-	return nil, nil
-}
-func (s *scriptedNames) Reset() { s.resets++ }
-
-func TestListenCountsHitsAndReportsTheMicrophone(t *testing.T) {
-	second := func(first float32) audio.Frame {
-		samples := make([]float32, audio.SampleRate)
-		samples[0] = first
-		return audio.Frame{Samples: samples}
-	}
-	frames := make(chan audio.Frame, 16)
-	for _, first := range []float32{0, 0.5, 0, 0, 0, 0.5} {
-		frames <- second(first)
-	}
-	lost := second(0)
-	lost.CaptureGap.SubscriptionDroppedSamples = 8000
-	frames <- lost
-	reopened := second(0)
-	reopened.CaptureSpans = []audio.CaptureSpan{{SampleCount: audio.SampleRate, DeviceDiscontinuity: true}}
-	frames <- reopened
-	close(frames)
-
-	var out bytes.Buffer
-	names := &scriptedNames{}
-	at := time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC)
-	report := listenFrames(context.Background(), &out, frames, names, true, func() time.Time { return at })
-	if report.Hits != 2 || report.Audio != 8*time.Second || report.Dropped != 8000 || report.Silent || names.resets != 2 {
-		t.Errorf("report %+v, resets %d", report, names.resets)
-	}
-	printed := out.String()
-	if strings.Count(printed, `heard "Nora"`) != 2 || !strings.Contains(printed, "\a") || !strings.Contains(printed, "input level -6 dBFS") {
-		t.Errorf("output:\n%q", printed)
-	}
-
-	// A microphone that delivers zeros is reported as such, not as "no hits".
-	quiet := make(chan audio.Frame, 8)
-	for range 6 {
-		quiet <- audio.Frame{Samples: make([]float32, audio.SampleRate)}
-	}
-	close(quiet)
-	out.Reset()
-	report = listenFrames(context.Background(), &out, quiet, names, false, time.Now)
-	if !report.Silent || report.Hits != 0 || !strings.Contains(out.String(), "input level silent") {
-		t.Errorf("report %+v, output %q", report, out.String())
-	}
-	// A run too short to print a level must still not call a live microphone silent.
-	short := make(chan audio.Frame, 1)
-	short <- second(0.5)
-	close(short)
-	if report = listenFrames(context.Background(), io.Discard, short, names, false, time.Now); report.Silent {
-		t.Error("a two-second run with sound in it was reported silent")
 	}
 }

@@ -1,10 +1,11 @@
-package main
+// Package devcmd is Nora's own test commands: listen, say and voices. They use
+// the engine directly, so the caller sets the product (config.SetProduct)
+// before Run; that is where their settings come from.
+package devcmd
 
 import (
 	"context"
 	"flag"
-	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,8 +14,9 @@ import (
 	"github.com/Obedience-Corp/obey-voice/pkg/voiceagent/config"
 )
 
-// Nora's own test commands. Everything else is the application's.
-func isTool(name string) bool {
+// Is reports whether name is one of the test commands. Everything else is the
+// application's.
+func Is(name string) bool {
 	return name == "listen" || name == "say" || name == "voices"
 }
 
@@ -30,7 +32,8 @@ type toolSettings struct {
 	speechDevice string
 }
 
-func runTool(ctx context.Context, name string, args []string) error {
+// Run runs the test command name with its arguments.
+func Run(ctx context.Context, name string, args []string) error {
 	s := toolSettings{voice: defaultVoice}
 	flags := flag.NewFlagSet("nora "+name, flag.ContinueOnError)
 	flags.StringVar(&s.voice, "voice", s.voice, "Phonon voice name, for example Zoey or Harper")
@@ -65,6 +68,10 @@ func runTool(ctx context.Context, name string, args []string) error {
 	}
 }
 
+// Config is the settings a test command runs with when no flag but the voice
+// is given.
+func Config(voice string) *config.Config { return toolConfig(toolSettings{voice: voice}) }
+
 // toolConfig is Nora's settings for the test commands: the product's defaults
 // with the user's own config over them, and then the flags. It is read the
 // way the application reads it, so a test command and a conversation use the
@@ -91,65 +98,6 @@ func toolConfig(s toolSettings) *config.Config {
 // keywordModelDir is where obey-voice installs the keyword model.
 func keywordModelDir(cfg *config.Config) string {
 	return filepath.Join(config.ModelsDirFrom(cfg), config.AcousticNameModelDir)
-}
-
-// defaultVoice is Nora's voice: Zoey, from Phonon's English pack.
-const defaultVoice = "Zoey"
-
-// englishVoices are the 37 voices of Phonon's English pack, as listed in
-// Gradium's catalog (gradium/phonon-voices, language "en"). Every other
-// voice, such as the German "Annika", is only in the multilingual pack: 102
-// voices, licensed CC BY-NC 4.0 for noncommercial use, served by Ollama on
-// macOS and needing approved access on Hugging Face on Linux.
-var englishVoices = []string{
-	"Alfie", "Azgorath", "Bryony", "Captain Silas Blackwater", "Delia", "Easton", "Edwin", "Elodie-Rose",
-	"Everly", "Fairy Godmother", "Fennick the Young Elf", "Freya", "Grub the Ogre", "Hadley", "Harper", "Hugh",
-	"Imogen", "Juniper", "Lottie", "Maeve", "Master Aldric", "Micah", "Miles", "Morwenna of the Deep",
-	"Old Mortlake", "Pippa", "Preston", "Russell", "Sir Bramwell", "Spencer", "Teddy", "The Snow Queen",
-	"The Thing Under the Stairs", "Toby", "Trevor", "Vyrmathrax the Ancient", "Zoey",
-}
-
-// needsFullCatalog reports whether voice is outside the English pack. Names
-// are matched the way the speech server matches them, without regard to case.
-// "default" is each pack's own unnamed voice, so it stays on the English one.
-func needsFullCatalog(voice string) bool {
-	voice = strings.TrimSpace(voice)
-	if voice == "" || strings.EqualFold(voice, config.DefaultOpenAISpeechVoice) {
-		return false
-	}
-	for _, english := range englishVoices {
-		if strings.EqualFold(voice, english) {
-			return false
-		}
-	}
-	return true
-}
-
-// printVoices lists what -voice accepts.
-func printVoices(out io.Writer) {
-	fmt.Fprintln(out, "English pack (installs anywhere, Apache 2.0):")
-	for _, voice := range englishVoices {
-		mark := ""
-		if voice == defaultVoice {
-			mark = " (default)"
-		}
-		fmt.Fprintf(out, "  %s%s\n", voice, mark)
-	}
-	fmt.Fprintln(out, "\nMultilingual pack (65 more voices in German, Spanish, French and Portuguese; noncommercial licence):")
-	fmt.Fprintln(out, "  Annika, a German voice, and any other name from Gradium's Phonon catalog.")
-	fmt.Fprintln(out, "  On macOS Ollama serves this pack. On Linux it needs access approved at")
-	fmt.Fprintln(out, "  https://huggingface.co/gradium/phonon-40m-multilingual and `hf auth login`.")
-	fmt.Fprintln(out, "  Using one also needs `nora config set openai_speech_multilingual true`.")
-	fmt.Fprintf(out, "\nHear one:  nora say -voice Harper \"Hello there\"\n")
-	fmt.Fprintln(out, "Use one:   nora persona edit nora --voice Harper")
-}
-
-// voiceLabel names the voice and, when it matters, the pack it comes from.
-func voiceLabel(cfg *config.Config) string {
-	if cfg.OpenAISpeechMultilingual {
-		return cfg.OpenAISpeechVoice + " (multilingual pack, noncommercial licence)"
-	}
-	return cfg.OpenAISpeechVoice
 }
 
 // clock prints the time of day events are stamped with.
