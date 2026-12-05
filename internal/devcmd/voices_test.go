@@ -41,7 +41,7 @@ func TestVoiceChoosesItsPack(t *testing.T) {
 }
 
 // testProduct stands in for the product main sets, with the setting the flags
-// override. product_test.go checks the commands against Nora's own record.
+// override. internal/product checks the commands against Nora's own record.
 func testProduct() config.Product {
 	return config.Product{
 		Name: "Nora", Slug: "nora", Command: "nora",

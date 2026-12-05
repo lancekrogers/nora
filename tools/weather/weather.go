@@ -18,7 +18,7 @@ import (
 // Tool is Nora's worked example of a tool a product ships: a
 // name, a description the model chooses it by, its arguments, and a Go
 // function. Copy this folder to add one of your own, then list its Tool under
-// Tools in product.go. (A tool that needs no Go is a YAML file in her tools
+// Tools in internal/product/product.go. (A tool that needs no Go is a YAML file in her tools
 // folder; see docs/guide.md.)
 //
 // It asks Open-Meteo, which is free and needs no key or account. The place
