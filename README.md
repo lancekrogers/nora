@@ -18,7 +18,11 @@
 
 **Say "Nora, ..." and she answers out loud. Everything else in the room is ignored.**
 
-VIDEO_URL
+
+
+https://github.com/user-attachments/assets/96e92d38-0fa6-440f-8c34-9d725cf61ea8
+
+
 
 <p align="center"><em>A real session, with sound: Nora checks the weather in Paris, sets a one-minute reminder, answers a question while it runs, then speaks up when it fires. Everything runs on one machine with a local model. The questions are spoken by a synthetic voice, and long waits are sped up 4×.</em></p>
 
