@@ -103,3 +103,7 @@ Nora can use tools (files, commands, web search, and a `weather` tool of her own
 Nora is the [obey-voice](https://github.com/Obedience-Corp/obey-voice) engine running as its own product. What makes her Nora is in [`internal/product`](internal/product/product.go): her name, persona, colours and default settings.
 
 More in the [full guide](docs/guide.md): voices, echo cancellation, test commands, wake-word measurements and development.
+
+## License
+
+Nora is licensed under the [Apache License 2.0](LICENSE). She is built on [obey-voice](https://github.com/Obedience-Corp/obey-voice), which has its own license ([AGPL-3.0](https://github.com/Obedience-Corp/obey-voice/blob/main/LICENSE)); builds of Nora include obey-voice and follow its terms too.
