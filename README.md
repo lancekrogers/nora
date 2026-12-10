@@ -18,10 +18,9 @@
 
 **Say "Nora, ..." and she answers out loud. Everything else in the room is ignored.**
 
-<p align="center">
-  <img src="docs/assets/terminal.svg" width="860" alt="A terminal session: Nora hears its name, answers 'It's Paris' to a question addressed to it, and ignores a question about dinner that was not addressed to it.">
-</p>
-<p align="center"><em>What the terminal shows, one line per event. An illustration of the output, not a recording.</em></p>
+VIDEO_URL
+
+<p align="center"><em>A real session, with sound: Nora checks the weather in Paris, sets a one-minute reminder, answers a question while it runs, then speaks up when it fires. Everything runs on one machine with a local model. The questions are spoken by a synthetic voice, and long waits are sped up 4×.</em></p>
 
 ```mermaid
 flowchart LR
